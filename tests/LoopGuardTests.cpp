@@ -11,10 +11,10 @@ struct Rig
     LoopGuard guard;
     LoopGuard::Settings settings { 480, true, false };   // 10 ms at 48 kHz
 
-    bool send (int status, int d1, int d2, std::int64_t time)
+    bool send (int status, int d1, int d2, std::int64_t time, bool retriggered = false)
     {
         const std::uint8_t bytes[] { (std::uint8_t) status, (std::uint8_t) d1, (std::uint8_t) d2 };
-        return guard.process (bytes, 3, time, settings).passes();
+        return guard.process (bytes, 3, time, settings, retriggered).passes();
     }
 };
 
@@ -85,6 +85,17 @@ int main()
         CHECK (r.send (0x90, 60, 100, 0));
         CHECK (r.send (0x80, 60, 0, 100));
         CHECK (r.send (0x80, 60, 0, 150));
+    }
+    { // Ableton Live sends a doubled Note On as Note Off + Note On; the real note must keep its length
+        Rig r;
+        CHECK (r.send (0x90, 60, 100, 0));
+        CHECK (! r.send (0x80, 60, 0, 240, true));
+        CHECK (! r.send (0x90, 60, 100, 240));
+        CHECK (r.send (0x80, 60, 0, 7000));
+        CHECK (r.send (0x90, 60, 100, 9000));        // a real retrigger outside the window is left alone
+        CHECK (r.send (0x80, 60, 0, 12000, true));
+        CHECK (r.send (0x90, 60, 100, 12000));
+        CHECK (r.send (0x80, 60, 0, 15000));
     }
     { // CC: off by default; when on, only the same value again is blocked
         Rig r;

@@ -53,6 +53,22 @@ bool LoopGuardProcessor::isBusesLayoutSupported (const BusesLayout& layout) cons
    #endif
 }
 
+// Is the Note Off at this position directly replaced by a new Note On for the same note, at the same sample?
+static bool isRetriggered (juce::MidiBufferIterator position, juce::MidiBufferIterator end)
+{
+    const auto off = *position;
+    if (off.numBytes != 3 || ! off.getMessage().isNoteOff())
+        return false;
+
+    while (++position != end && (*position).samplePosition == off.samplePosition)
+    {
+        const auto next = *position;
+        if (next.numBytes == 3 && next.data[0] == (0x90 | (off.data[0] & 0x0f)) && next.data[1] == off.data[1] && next.data[2] > 0)
+            return true;
+    }
+    return false;
+}
+
 void LoopGuardProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();   // only the VST3 has an audio output, and it is silent
@@ -68,10 +84,12 @@ void LoopGuardProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Mi
     };
 
     filtered.clear();
-    for (const auto event : midi)
+    for (auto position = midi.begin(); position != midi.end(); ++position)
     {
+        const auto event = *position;
         seenCount.fetch_add (1, std::memory_order_relaxed);
-        const auto result = guard.process (event.data, event.numBytes, clock + event.samplePosition, settings);
+        const auto result = guard.process (event.data, event.numBytes, clock + event.samplePosition, settings,
+                                           isRetriggered (position, midi.end()));
 
         if (result.passes())
         {

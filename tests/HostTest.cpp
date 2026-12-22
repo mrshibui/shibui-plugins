@@ -56,8 +56,15 @@ static int run (const juce::StringArray& args)
     for (int i = 0; i < 20; ++i) play ({});
     play ({ { juce::MidiMessage::noteOff (1, 60), 5 }, { juce::MidiMessage::noteOff (1, 60), 100 } });
     play ({ { juce::MidiMessage::noteOn (1, 60, 0.8f), 0 } });
+    for (int i = 0; i < 20; ++i) play ({});
+    // The way Ableton Live delivers a doubled note: the second Note On is preceded by a Note Off.
+    play ({ { juce::MidiMessage::noteOn (1, 67, 0.8f), 0 }, { juce::MidiMessage::noteOff (1, 67), 240 },
+            { juce::MidiMessage::noteOn (1, 67, 0.8f), 240 } });
+    for (int i = 0; i < 20; ++i) play ({});
+    play ({ { juce::MidiMessage::noteOff (1, 67), 7 } });
 
-    const juce::StringArray expected { "on 60" + at (10), "on 64" + at (210), "off 60" + at (5), "on 60" + at (0) };
+    const juce::StringArray expected { "on 60" + at (10), "on 64" + at (210), "off 60" + at (5), "on 60" + at (0),
+                                       "on 67" + at (0), "off 67" + at (7) };
     std::cout << "Heard:    " << heard.joinIntoString (", ") << "\nExpected: " << expected.joinIntoString (", ") << "\n";
     plugin->releaseResources();
     return heard == expected ? 0 : 1;

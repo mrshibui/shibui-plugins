@@ -34,7 +34,11 @@ public:
 
     // Times are samples on a clock that only runs forward. Windows are measured from the last
     // message that went through, so a stream of repeats can never be blocked for longer than one window.
-    Result process (const std::uint8_t* data, int size, std::int64_t time, const Settings& settings) noexcept
+    //
+    // retriggered: only matters for a Note Off. True when a Note On for the same note follows at the same
+    // moment. Ableton Live turns a doubled Note On into such a pair; see noteOff().
+    Result process (const std::uint8_t* data, int size, std::int64_t time, const Settings& settings,
+                    bool retriggered = false) noexcept
     {
         if (size != 3 || data[0] < 0x80 || data[0] >= 0xf0)
             return {};
@@ -46,8 +50,8 @@ public:
         switch (data[0] & 0xf0)
         {
             case 0x90: return value > 0 ? noteOn (notes[channel][number], time, settings)
-                                        : noteOff (notes[channel][number], time, settings);
-            case 0x80: return noteOff (notes[channel][number], time, settings);
+                                        : noteOff (notes[channel][number], time, settings, retriggered);
+            case 0x80: return noteOff (notes[channel][number], time, settings, retriggered);
             case 0xb0: return controller (channel, number, value, time, settings);
             default:   return {};
         }
@@ -79,9 +83,14 @@ private:
         return {};
     }
 
-    static Result noteOff (Note& note, std::int64_t time, const Settings& s) noexcept
+    static Result noteOff (Note& note, std::int64_t time, const Settings& s, bool retriggered) noexcept
     {
-        // Never block a Note Off while the note still sounds: that would leave it hanging.
+        // The host ends the note only to start its double, and that double is about to be blocked.
+        // Letting this Note Off through would cut the real note short.
+        if (const auto sinceOn = time - note.lastOn; retriggered && note.sounding > 0 && sinceOn <= s.windowSamples)
+            return { Kind::noteOff, sinceOn };
+
+        // Otherwise never block a Note Off while the note still sounds: that would leave it hanging.
         const auto gap = time - note.lastOff;
         if (s.guardNoteOff && note.sounding == 0 && gap <= s.windowSamples)
             return { Kind::noteOff, gap };
