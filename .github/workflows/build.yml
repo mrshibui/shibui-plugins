@@ -1,0 +1,60 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["*-v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure
+        run: cmake -B build
+      - name: Build
+        run: cmake --build build -j "$(sysctl -n hw.ncpu)"
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Validate the Audio Unit
+        run: |
+          scripts/install.sh
+          for attempt in 1 2 3 4 5; do   # registering a new Audio Unit takes a moment
+            auval -s aumi 2>/dev/null | grep -q LpGd && break
+            sleep 3
+          done
+          auval -v aumi LpGd Shbu
+          build/plugins/midi-loop-guard/loop_guard_host_test_artefacts/Release/loop_guard_host_test \
+            "AudioUnit:MidiEffects/aumi,LpGd,Shbu"
+      - name: Sign ad hoc and package
+        run: scripts/package.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: dist/
+
+  release:
+    # Tags look like midi-loop-guard-v0.1.0: one release per plug-in. It starts as a draft.
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: macos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos
+          path: dist
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/"${TAG%-v*}-${TAG##*-v}"-macos.zip* \
+            --draft --title "$TAG" --generate-notes
