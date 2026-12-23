@@ -62,7 +62,8 @@ public:
                 startNote (data[1] & 127, data[2], data[0] & 15, time, out);
                 return;
             }
-            if (! isOn && key.held)
+            // The same note may also have begun on another channel, for example during bypass. That end just passes.
+            if (! isOn && key.held && key.heldChannel == (data[0] & 15))
             {
                 stopNote (data[1] & 127, time, out);
                 return;
@@ -123,7 +124,7 @@ private:
         bool held = false;                   // the player holds this key
         bool sent = false;
         Owner owner = Owner::none;           // who made it sound
-        std::uint8_t channel = 0;
+        std::uint8_t channel = 0, heldChannel = 0;
         std::int64_t end = never64;
     };
 
@@ -142,7 +143,7 @@ private:
         auto& key = keys[(size_t) pitch];
         key.held = true;
         key.owner = Owner::melody;
-        key.channel = (std::uint8_t) channel;
+        key.channel = key.heldChannel = (std::uint8_t) channel;
         key.sent = settings.playMelody;
         if (key.sent)
             send (0x90, channel, pitch, velocity, time, out);
