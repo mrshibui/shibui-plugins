@@ -6,10 +6,10 @@ cd "$(dirname "$0")/.."
 build="${1:-build}"
 mkdir -p dist
 
-package() {   # package <folder in plugins/> <product name> <version>
-    local slug="$1" product="$2" version="$3" stage au vst3 archs
-    au="$build/plugins/$slug/MidiLoopGuardAU_artefacts/Release/AU/$product.component"
-    vst3="$build/plugins/$slug/MidiLoopGuardVST3_artefacts/Release/VST3/$product.vst3"
+package() {   # package <folder in plugins/> <product name> <CMake target prefix> <version>
+    local slug="$1" product="$2" target="$3" version="$4" stage au vst3 archs
+    au="$build/plugins/$slug/${target}AU_artefacts/Release/AU/$product.component"
+    vst3="$build/plugins/$slug/${target}VST3_artefacts/Release/VST3/$product.vst3"
     stage="$(mktemp -d)"
     mkdir "$stage/$product"
     for bundle in "$au" "$vst3"; do
@@ -29,5 +29,7 @@ package() {   # package <folder in plugins/> <product name> <version>
     (cd dist && shasum -a 256 "$slug-$version-macos.zip" | tee "$slug-$version-macos.zip.sha256")
 }
 
-version="$(sed -n 's/^set(LOOP_GUARD_VERSION \(.*\))/\1/p' plugins/midi-loop-guard/CMakeLists.txt)"
-package midi-loop-guard "MIDI Loop Guard" "$version"
+version() { sed -n "s/^set($2 \(.*\))/\1/p" "plugins/$1/CMakeLists.txt"; }   # version <folder> <CMake variable>
+
+package midi-loop-guard "MIDI Loop Guard" MidiLoopGuard "$(version midi-loop-guard LOOP_GUARD_VERSION)"
+package total-recall "Total Recall" TotalRecall "$(version total-recall TOTAL_RECALL_VERSION)"
