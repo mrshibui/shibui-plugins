@@ -10,9 +10,10 @@
 namespace shibui
 {
 
-// Returns a description of the first thing that hangs, or an empty string.
+// Returns a description of the first thing that hangs, or an empty string. A plug-in that tunes with pitch bend may
+// leave a bend behind, but not when it is bypassed.
 template <typename Processor>
-juce::String playWithBypass (int seed, bool useDefaults, bool changeWhilePlaying)
+juce::String playWithBypass (int seed, bool useDefaults, bool changeWhilePlaying, bool tunesWithBend = false)
 {
     static constexpr int blockSize = 256;
     juce::Random random (seed);
@@ -97,7 +98,7 @@ juce::String playWithBypass (int seed, bool useDefaults, bool changeWhilePlaying
                 return "seed " + juce::String (seed) + ": note " + juce::String ((int) key) + " on channel " + juce::String ((int) c);
         if (pedal[c] != 0)
             return "seed " + juce::String (seed) + ": pedal on channel " + juce::String ((int) c);
-        if (bend[c] != 8192)
+        if (bend[c] != 8192 && (bypassed || ! tunesWithBend))
             return "seed " + juce::String (seed) + ": pitch bend " + juce::String (bend[c]) + " on channel " + juce::String ((int) c);
     }
     return {};
@@ -105,11 +106,11 @@ juce::String playWithBypass (int seed, bool useDefaults, bool changeWhilePlaying
 
 // Tells how many of the random pieces hang, and shows the first.
 template <typename Processor>
-int countHanging (bool useDefaults, bool changeWhilePlaying, juce::String& first, int numSeeds = 60)
+int countHanging (bool useDefaults, bool changeWhilePlaying, juce::String& first, bool tunesWithBend = false, int numSeeds = 60)
 {
     auto hanging = 0;
     for (int seed = 1; seed <= numSeeds; ++seed)
-        if (const auto what = playWithBypass<Processor> (seed, useDefaults, changeWhilePlaying); what.isNotEmpty())
+        if (const auto what = playWithBypass<Processor> (seed, useDefaults, changeWhilePlaying, tunesWithBend); what.isNotEmpty())
             if (hanging++ == 0)
                 first = what;
     return hanging;
