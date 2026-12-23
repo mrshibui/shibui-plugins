@@ -8,7 +8,7 @@
 class JvParameter final : public juce::AudioProcessorParameterWithID
 {
 public:
-    JvParameter (const jv::schema::Spec&, int blockStart, int tone, std::function<void()> onMoved);
+    JvParameter (const jv::schema::Spec&, int blockStart, int tone, int initial, std::function<void()> onMoved);
 
     int getInt() const noexcept { return value.load (std::memory_order_relaxed); }
     void setSilently (int v) noexcept { value = juce::jlimit (spec.min, spec.max, v); }
@@ -16,7 +16,7 @@ public:
 
     float getValue() const override { return toNormal (getInt()); }
     void setValue (float) override;
-    float getDefaultValue() const override { return toNormal (spec.initial); }
+    float getDefaultValue() const override { return toNormal (initial); }
     int getNumSteps() const override { return spec.max - spec.min + 1; }
     bool isDiscrete() const override { return spec.isList; }
     bool isBoolean() const override { return spec.isList && spec.max == 1; }
@@ -25,6 +25,7 @@ public:
 
     const jv::schema::Spec& spec;
     const int blockStart;                          // where its block starts in the sound image
+    const int initial;                             // in a new patch, where only tone 1 is on
     const std::atomic<int>* efxType = nullptr;     // for the 12 EFX values, whose meaning depends on the type
     std::atomic<int> value;
 

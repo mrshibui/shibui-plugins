@@ -4,10 +4,10 @@
 
 using jv::schema::Spec;
 
-JvParameter::JvParameter (const Spec& s, int start, int tone, std::function<void()> moved)
+JvParameter::JvParameter (const Spec& s, int start, int tone, int initialValue, std::function<void()> moved)
     : AudioProcessorParameterWithID (juce::ParameterID { (tone > 0 ? "t" + juce::String (tone) + "_" : juce::String ("c_")) + s.id, 1 },
                                      (tone > 0 ? "T" + juce::String (tone) + " " : juce::String()) + s.name),
-      spec (s), blockStart (start), value (s.initial), onMoved (std::move (moved))
+      spec (s), blockStart (start), initial (initialValue), value (initialValue), onMoved (std::move (moved))
 {
 }
 
@@ -98,6 +98,7 @@ bool Jv1080Processor::isBusesLayoutSupported (const BusesLayout& layout) const
 void Jv1080Processor::addParameters()
 {
     const std::scoped_lock lock (bytesMutex);   // the engine's thread is already there
+    const auto newPatch = jv::initialImage();
     const std::atomic<int>* efxType = nullptr;
     for (int b = 0; b < jv::firstPerfBlock; ++b)
     {
@@ -106,10 +107,7 @@ void Jv1080Processor::addParameters()
                                                                            b == 0 ? juce::String ("Common") : "Tone " + juce::String (b), " | ");
         for (const auto& spec : block.specs)
         {
-            auto p = std::make_unique<JvParameter> (spec, block.start, b, [this] { engine.wake(); });
-            // Tones 2 to 4 of a new patch are silent.
-            if (b > 1 && spec.offset == 0)
-                p->setSilently (0);
+            auto p = std::make_unique<JvParameter> (spec, block.start, b, jv::get (newPatch.data() + block.start, spec), [this] { engine.wake(); });
             if (b == 0 && spec.offset == jv::efxTypeInPatch)
                 efxType = &p->value;
             if (spec.efxIndex >= 0)

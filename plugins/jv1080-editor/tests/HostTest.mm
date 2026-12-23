@@ -80,13 +80,22 @@ static int testVst3 (const juce::String& path)
     failures += check (same, "audio passes unchanged");
 
     juce::AudioProcessorParameter* cutoff = nullptr;
-    int controls = 0;
+    int controls = 0, wrongDefaults = 0, silentTones = 0;
     for (auto* p : plugin->getParameters())
     {
+        // Bypass and MIDI parameters of the wrapper take part as well; their defaults have to be right too
+        if (std::abs (p->getValue() - p->getDefaultValue()) > 0.001f)
+        {
+            ++wrongDefaults;
+            std::cout << "        " << p->getName (64) << " is " << p->getValue() << ", default " << p->getDefaultValue() << std::endl;
+        }
+        silentTones += p->getName (64).endsWith ("Tone switch") && p->getValue() < 0.5f ? 1 : 0;
         controls += p->getName (64).startsWith ("T") || p->getName (64).startsWith ("EFX") ? 1 : 0;
         if (p->getName (64) == "T2 Cutoff")
             cutoff = p;
     }
+    failures += check (wrongDefaults == 0, "a new plug-in has every control at its default");
+    failures += check (silentTones == 3, "tones 2 to 4 are off in a new plug-in");
     std::cout << "        " << plugin->getParameters().size() << " parameters" << std::endl;
     if (cutoff == nullptr || controls < 500)
         return failures + check (false, "the host sees the controls");
@@ -149,6 +158,25 @@ static int testAudioUnit()
     if (unit == nil)
         return check (false, "Audio Unit loads in a separate process");
     int failures = check (! unit.AUAudioUnit.isLoadedInProcess, "Audio Unit runs in a separate process");
+
+    int wrongDefaults = 0, silentTones = 0;
+    for (AUParameter* p in unit.AUAudioUnit.parameterTree.allParameters)
+    {
+        AudioUnitParameterInfo info {};
+        UInt32 size = sizeof (info);
+        AudioUnitParameterValue value = -1.0f;
+        const auto id = (AudioUnitParameterID) p.address;
+        const auto known = AudioUnitGetProperty (unit.audioUnit, kAudioUnitProperty_ParameterInfo, kAudioUnitScope_Global, id, &info, &size) == noErr
+                        && AudioUnitGetParameter (unit.audioUnit, id, kAudioUnitScope_Global, 0, &value) == noErr;
+        if (! known || std::abs (value - info.defaultValue) > 0.001f)
+        {
+            ++wrongDefaults;
+            std::cout << "        " << p.displayName.UTF8String << " is " << value << ", default " << info.defaultValue << std::endl;
+        }
+        silentTones += [p.displayName hasSuffix: @"Tone switch"] && value < 0.5f ? 1 : 0;
+    }
+    failures += check (wrongDefaults == 0, "a new plug-in has every control at its default");
+    failures += check (silentTones == 3, "tones 2 to 4 are off in a new plug-in");
 
     const auto sound = SimulatedJv::sound (77);
     const auto state = makeState (sound);

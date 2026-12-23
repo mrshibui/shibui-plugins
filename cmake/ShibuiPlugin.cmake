@@ -20,4 +20,16 @@ function(shibui_configure_plugin target)
             juce::juce_recommended_config_flags
             juce::juce_recommended_lto_flags
             juce::juce_recommended_warning_flags)
+
+    # Export only what the host calls. Otherwise macOS shares parts of JUCE between all plug-ins in one process, and a
+    # string made by one copy of JUCE and released by another crashes the host.
+    if(APPLE)
+        if(TARGET ${target}_VST3)
+            target_link_options(${target}_VST3 PRIVATE
+                "-Wl,-exported_symbol,_GetPluginFactory" "-Wl,-exported_symbol,_bundleEntry" "-Wl,-exported_symbol,_bundleExit")
+        endif()
+        if(TARGET ${target}_AU)
+            target_link_options(${target}_AU PRIVATE "-Wl,-exported_symbol,_*Factory")
+        endif()
+    endif()
 endfunction()
