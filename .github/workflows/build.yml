@@ -33,6 +33,8 @@ jobs:
             "AudioUnit:MidiEffects/aumi,LpGd,Shbu"
           auval -v aumi TtRc Shbu
           build/plugins/total-recall/total_recall_host_test_artefacts/Release/total_recall_host_test --audio-unit
+          auval -v aumi P8Rn Shbu
+          build/plugins/pro800-randomizer/pro800_randomizer_host_test_artefacts/Release/pro800_randomizer_host_test --audio-unit
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7

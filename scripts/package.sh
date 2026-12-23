@@ -33,3 +33,4 @@ version() { sed -n "s/^set($2 \(.*\))/\1/p" "plugins/$1/CMakeLists.txt"; }   # v
 
 package midi-loop-guard "MIDI Loop Guard" MidiLoopGuard "$(version midi-loop-guard LOOP_GUARD_VERSION)"
 package total-recall "Total Recall" TotalRecall "$(version total-recall TOTAL_RECALL_VERSION)"
+package pro800-randomizer "Pro-800 Randomizer" Pro800Randomizer "$(version pro800-randomizer PRO800_RANDOMIZER_VERSION)"
