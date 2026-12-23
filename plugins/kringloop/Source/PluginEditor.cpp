@@ -100,6 +100,7 @@ KringloopEditor::KringloopEditor (KringloopProcessor& p)
     song.setTooltip ("Play the scenes in a fixed order, from bar 1 of the project.");
     song.onClick = [this] { kringloop.edit ({}, [this] (Document& d) { d.songOn = song.getToggleState(); }); };
     songText.setTooltip ("A letter is a scene, a number is how many bars it lasts. A2 B8 C: two bars A, eight bars B, four bars C.");
+    songText.setIndents (8, 5);
     songText.setFont (look.monoFont (13.0f));
     songText.setTextToShowWhenEmpty ("A4 B4", ui::lcdDim.withAlpha (0.5f));
     songText.onReturnKey = [this] { songEdited(); juce::Component::unfocusAllComponents(); };
@@ -116,6 +117,7 @@ KringloopEditor::KringloopEditor (KringloopProcessor& p)
         addAndMakeVisible (c);
 
     setSize (1000, 646);
+    display = p.getDisplay();
     refresh();
     startTimerHz (30);
 }
@@ -167,11 +169,12 @@ void KringloopEditor::resized()
         c.setBounds (cell.withHeight (26));
     };
     auto combos = area.removeFromTop (46);
-    withCaption (combos.removeFromLeft (108).withTrimmedRight (6), "MODE", mode);
-    withCaption (combos.removeFromLeft (76).withTrimmedRight (6), "NAME", sound);
-    withCaption (combos.removeFromLeft (60).withTrimmedRight (6), "CHANNEL", channel);
-    withCaption (combos.removeFromLeft (84).withTrimmedRight (6), "NOTE", note);
-    withCaption (combos, "SCALE", scale);
+    withCaption (combos.removeFromLeft (132).withTrimmedRight (6), "MODE", mode);
+    withCaption (combos.removeFromLeft (104).withTrimmedRight (6), "NAME", sound);
+    withCaption (combos.removeFromLeft (110).withTrimmedRight (6), "NOTE", note);
+    withCaption (combos, "CHANNEL", channel);
+    area.removeFromTop (8);
+    withCaption (area.removeFromTop (46).withTrimmedRight (200), "SCALE", scale);
 
     auto padArea = bottom.removeFromLeft (8 * 42);
     captions.emplace_back (padArea.removeFromTop (14), "SCENE");

@@ -56,7 +56,12 @@ private:
     void songEdited();
 
     KringloopProcessor& kringloop;
-    shibui::LookAndFeel look;
+    struct Look final : shibui::LookAndFeel
+    {
+        juce::Font getComboBoxFont (juce::ComboBox&) override { return monoFont (12.5f); }
+        juce::Font getPopupMenuFont() override { return monoFont (13.0f); }
+    };
+    Look look;
     juce::TooltipWindow tooltips { this, 600 };
 
     kringloop::Document document;

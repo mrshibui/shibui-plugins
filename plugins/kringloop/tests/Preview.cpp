@@ -34,12 +34,11 @@ int main (int argc, char* argv[])
     });
     processor.setRateAndBufferSizeDetails (48000.0, 512);
     processor.prepareToPlay (48000.0, 512);
-    const std::unique_ptr<juce::AudioProcessorEditor> editor { processor.createEditor() };
 
     juce::AudioBuffer<float> audio (2, 512);
     juce::MidiBuffer midi;
     processor.processBlock (audio, midi);
-    juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+    const std::unique_ptr<juce::AudioProcessorEditor> editor { processor.createEditor() };
 
     const auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 2.0f);
     const juce::File file { juce::File::getCurrentWorkingDirectory().getChildFile (juce::String::fromUTF8 (argv[1])) };
