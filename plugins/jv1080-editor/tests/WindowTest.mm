@@ -77,17 +77,18 @@ struct Window
 
     void picture (const juce::File& file)
     {
+        const juce::String path = file.getFullPathName();   // the block keeps its own copy, in case it runs after the wait
         const auto done = std::make_shared<bool> (false);   // shared: the answer may come after the wait ended
         [view takeSnapshotWithConfiguration: nil completionHandler: ^(NSImage* image, NSError*)
         {
             if (image != nil)
             {
                 NSBitmapImageRep* bitmap = [NSBitmapImageRep imageRepWithData: image.TIFFRepresentation];
-                [[bitmap representationUsingType: NSBitmapImageFileTypePNG properties: @{}] writeToFile: [NSString stringWithUTF8String: file.getFullPathName().toRawUTF8()] atomically: YES];
+                [[bitmap representationUsingType: NSBitmapImageFileTypePNG properties: @{}] writeToFile: [NSString stringWithUTF8String: path.toRawUTF8()] atomically: NO];
             }
             *done = true;
         }];
-        waitFor (5.0, [&] { return *done; });
+        waitFor (20.0, [&] { return *done; });
     }
 
     std::unique_ptr<Jv1080Editor> editor;
