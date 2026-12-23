@@ -94,14 +94,15 @@ static int run (const juce::StringArray& args)
     // JUCE's Audio Unit host drops the sample position of outgoing MIDI, so there times are rounded to a block.
     const auto tolerance = plugin->getPluginDescription().pluginFormatName == "AudioUnit" ? 512 : 2;
     const auto first = play (*plugin);
-    int ons = 0, offs = 0, keyswitches = 0, louder = 0, softer = 0;
+    int ons = 0, offs = 0, keyswitches = 0, keyswitchOns = 0, louder = 0, softer = 0;
     juce::int64 earliest = 1 << 30, latest = 0, keyswitchDelay = 0;
     for (const auto& h : first)
     {
         if (h.note == 12)
         {
             ++keyswitches;
-            if (h.on) keyswitchDelay = juce::jmax (keyswitchDelay, (h.time - 100) % 12000);
+            // Rounded to a block, a keyswitch can seem to come before its own time.
+            if (h.on) keyswitchDelay = juce::jmax (keyswitchDelay, std::abs (h.time - (96000 * keyswitchOns++ + 100)));
             continue;
         }
         if (! h.on) { ++offs; continue; }
