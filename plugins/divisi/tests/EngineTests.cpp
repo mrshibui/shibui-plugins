@@ -195,6 +195,34 @@ int main()
         check (p.chord() == "- - - - -", "All notes off", p.chord());
     }
     {
+        const std::vector<In> events { on (0, 60), on (100, 67), { 4000, 0xb0, 123, 0 } };   // in one large block, after the chord is due
+        Player small, large;
+        small.block = 64;
+        large.block = 8192;
+        check (small.play (events, 24576) == large.play (events, 24576) && ! small.sent.empty(), "All notes off in the same block as the chord");
+    }
+    {
+        auto s = makeDefaults();
+        s.sections[4].low = 24;
+        s.keyswitchesBelow = 36;
+        Player p;
+        p.settings = s;
+        p.play (chordAt (0, { 43, 55, 62, 67 }), 24000);
+        check (p.chord().ends_with (" 43"), "The low octave does not land on a keyswitch", p.chord());
+    }
+    {
+        Player p;
+        p.play ({ on (0, 12), on (100, 12, 80, 1) }, 512);
+        check (p.sent.size() == 5, "A keyswitch from two channels is sent once", std::to_string (p.sent.size()));
+        p.sent.clear();
+        for (auto& s : p.settings.sections) s.channel += 5;
+        const auto out = [&p] (const std::uint8_t* d, int, std::int64_t time) { p.sent.push_back ({ time, d[0] & 0xf0, (d[0] & 15) + 1, d[1], d[2] }); };
+        p.engine->begin (p.settings, -1, 48000.0, 512, out);
+        for (const auto& e : { off (600, 12), off (700, 12, 1) })
+            p.engine->add (&e.a, 3, e.time, out);
+        check (p.sent.size() == 5 && p.sent[0].channel == 1 && p.sent[4].channel == 5, "A keyswitch ends on the channel where it started");
+    }
+    {
         Player p;
         p.settings.windowMs = 0;
         p.play (chordAt (700, { 60, 64, 67, 72 }), 4096);

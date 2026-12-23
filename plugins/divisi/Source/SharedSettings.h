@@ -13,7 +13,7 @@ struct SharedSettings
 {
     juce::SpinLock lock;                        // guards settings; only held for the time of a copy
     Settings settings = makeDefaults();
-    std::atomic<std::uint32_t> revision { 1 };  // goes up with every change, for the readers
+    std::atomic<std::uint64_t> revision { next() };  // new with every change, and never the same in two objects
     std::atomic<std::uint64_t> edits { 0 };     // saved with the project: the copy with the most edits is the newest
 
     juce::String linkId;                        // empty when not linked; fixed after creation
@@ -31,8 +31,11 @@ struct SharedSettings
             const juce::SpinLock::ScopedLockType sl (lock);
             settings = s;
         }
-        ++revision;
+        revision = next();
     }
+
+private:
+    static std::uint64_t next() { static std::atomic<std::uint64_t> last { 0 }; return ++last; }
 };
 
 using SharedSettingsPtr = std::shared_ptr<SharedSettings>;

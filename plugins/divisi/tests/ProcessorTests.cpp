@@ -118,6 +118,30 @@ int main (int argc, char* argv[])
         check (offs == 5 && ! a.isShown (0, 72), "Bypass ends the notes");
         check (process (a, chord ({ 60 }), true).getNumEvents() == 1, "and lets new notes through as they are");
     }
+    {
+        // Hosts can load several states between two audio blocks. The last one has to count for the notes too.
+        const auto stateFor = [] (int channel)
+        {
+            DivisiProcessor p;
+            p.edit ([channel] (divisi::Settings& s) { s.windowMs = 0; for (auto& section : s.sections) section.channel = channel; });
+            return save (p);
+        };
+        std::vector<juce::MemoryBlock> states;
+        for (int channel = 1; channel <= 16; ++channel)
+            states.push_back (stateFor (channel));
+        DivisiProcessor a;
+        prepare (a);
+        auto right = true;
+        for (int channel = 1; channel <= 14; ++channel)
+        {
+            for (int c = channel; c < channel + 3; ++c)
+                load (a, states[(size_t) c - 1]);
+            for (const auto event : process (a, chord ({ 60, 64, 67, 72 })))
+                right = right && (! event.getMessage().isNoteOn() || event.getMessage().getChannel() == channel + 2);
+            process (a, {}, true);
+        }
+        check (right, "The last state that was loaded counts for the notes");
+    }
     std::cout << (failures == 0 ? "PASS" : "FAIL") << std::endl;
     return failures != 0;
 }

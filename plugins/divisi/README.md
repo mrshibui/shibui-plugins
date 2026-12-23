@@ -12,7 +12,7 @@ these instruments; drag the ends of a bar to match your own library.
 
 | Control | What it does |
 | --- | --- |
-| PART / 8VB / OFF | *PART*: the section gets notes of its own. *8VB*: it doubles the lowest note an octave down, or at the same pitch when that is too low. *OFF*: it does not play |
+| PART / 8VB / OFF | *PART*: the section gets notes of its own. *8VB*: it doubles the lowest note an octave down, or at the same pitch when that is too low or would be a keyswitch. *OFF*: it does not play |
 | CH | MIDI channel of the section |
 | Range bar | The section only gets notes inside its range. The lights are the notes it plays now |
 | Chord window | Notes this close together are one chord. Everything is delayed by this time |

@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdint>
 #include <limits>
+#include <utility>
 
 namespace divisi
 {
@@ -68,6 +69,7 @@ public:
     template <typename Out>
     void add (const std::uint8_t* data, int size, std::int64_t time, Out&& out)
     {
+        render (time, out);             // first what is due before this event, whatever the block size is
         const auto kind = data[0] & 0xf0;
         if (data[0] >= 0xf0 || size < 2)
         {
@@ -103,7 +105,7 @@ public:
         {
             stopKey (key, time, out);
             if (keys[(size_t) key].keyswitch != 0)
-                sendKeyswitch (key, false, 64, time, out);
+                stopKeyswitch (key, 64, time, out);
         }
         keys = {};
         queued = 0;
@@ -123,6 +125,7 @@ private:
     {
         std::uint16_t channels = 0;     // input channels that hold it
         std::uint16_t keyswitch = 0;    // the same, for a key that was sent on as a keyswitch
+        std::uint16_t switched = 0;     // output channels that got the keyswitch
         bool down = false;              // as heard, so after the delay of the chord window
         int pending = 0;                // decided, but not heard yet
         Mask wanted = 0;                // sections that should hold it
@@ -144,8 +147,9 @@ private:
         {
             if (number < settings.keyswitchesBelow)
             {
+                if (key.keyswitch == 0)
+                    startKeyswitch (number, velocity, time, out);
                 key.keyswitch |= channel;
-                sendKeyswitch (number, true, velocity, time, out);
                 return;
             }
             const auto other = key.channels != 0 && (key.channels & channel) == 0;
@@ -159,7 +163,7 @@ private:
             {
                 key.keyswitch &= (std::uint16_t) ~channel;
                 if (key.keyswitch == 0)
-                    sendKeyswitch (number, false, velocity, time, out);
+                    stopKeyswitch (number, velocity, time, out);
                 return;
             }
             if ((key.channels & channel) == 0)
@@ -387,7 +391,8 @@ private:
             auto size = 0;
 
             auto& lowest = notes[(size_t) count - 1];
-            const auto pitch = inRange (section, lowest.key - 12) ? lowest.key - 12 : lowest.key;
+            const auto octaveDown = lowest.key - 12;       // must not land on a keyswitch of the instrument
+            const auto pitch = inRange (section, octaveDown) && octaveDown >= settings.keyswitchesBelow ? octaveDown : lowest.key;
             if (! lowest.held && inRange (section, pitch))
             {
                 for (int n = 0; n < count; ++n)
@@ -468,13 +473,37 @@ private:
     }
 
     template <typename Out>
-    void sendKeyswitch (int key, bool on, int velocity, std::int64_t time, Out&& out)
+    void startKeyswitch (int key, int velocity, std::int64_t time, Out&& out)
     {
-        const std::uint8_t data[] { (std::uint8_t) (on ? 0x90 : 0x80), (std::uint8_t) key, (std::uint8_t) velocity };
-        sendToAll (data, 3, time, out);
+        auto& switched = keys[(size_t) key].switched;
+        for (int s = 0; s < numSections; ++s)
+        {
+            const auto channel = settings.sections[(size_t) s].channel - 1;
+            if (settings.sections[(size_t) s].role == Role::off || ! isSent (s) || ((switched >> channel) & 1) != 0)
+                continue;
+            switched |= (std::uint16_t) (1u << channel);
+            if (sentNotes[(size_t) channel][(size_t) key]++ == 0)
+            {
+                const std::uint8_t data[] { (std::uint8_t) (0x90 | channel), (std::uint8_t) key, (std::uint8_t) velocity };
+                out (data, 3, time);
+            }
+        }
     }
 
-    // Controllers, keyswitches and so on go to every section at once, without delay.
+    // Ends it where it started, also when the channels were changed in between.
+    template <typename Out>
+    void stopKeyswitch (int key, int velocity, std::int64_t time, Out&& out)
+    {
+        const auto switched = std::exchange (keys[(size_t) key].switched, (std::uint16_t) 0);
+        for (int channel = 0; channel < 16; ++channel)
+            if (((switched >> channel) & 1) != 0 && --sentNotes[(size_t) channel][(size_t) key] == 0)
+            {
+                const std::uint8_t data[] { (std::uint8_t) (0x80 | channel), (std::uint8_t) key, (std::uint8_t) velocity };
+                out (data, 3, time);
+            }
+    }
+
+    // Controllers and so on go to every section at once, without delay.
     template <typename Out>
     void sendToAll (const std::uint8_t* data, int size, std::int64_t time, Out&& out)
     {

@@ -65,8 +65,7 @@ private:
 
     // Audio thread only.
     divisi::Settings playingSettings = divisi::makeDefaults();
-    const divisi::SharedSettings* seenShared = nullptr;
-    std::uint32_t seenRevision = 0;
+    std::uint64_t seenRevision = 0;
     divisi::Engine engine;
     juce::MidiBuffer result;
     std::int64_t clock = 0;

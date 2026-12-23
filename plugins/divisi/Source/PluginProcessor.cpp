@@ -156,11 +156,10 @@ void DivisiProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiB
     if (const juce::SpinLock::ScopedTryLockType pointer (sharedLock); pointer.isLocked())
     {
         const auto revision = shared->revision.load();
-        if (shared.get() != seenShared || revision != seenRevision)
+        if (revision != seenRevision)
             if (const juce::SpinLock::ScopedTryLockType content (shared->lock); content.isLocked())
             {
                 playingSettings = shared->settings;
-                seenShared = shared.get();
                 seenRevision = revision;
             }
     }
