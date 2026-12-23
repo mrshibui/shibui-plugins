@@ -129,6 +129,7 @@ static void testRecorded()
         s.players = 1.0;
         s.place = s.seat = { section.modern.x, section.modern.depth, section.width };
         s.place.x += 1.0e-6;   // rounding of a slider
+        s.outputDb = 1.0e-6;
         const auto out = render (input, s);
         if (out.left != input.left || out.right != input.right)
             check (false, std::string (section.name) + " changes on its own seat");

@@ -296,7 +296,8 @@ private:
         const auto hallNow = amount (s.hallAmount) * hallShare (s);
         smoothed[earlyGain].target = 1.2 * hallNow * directLevel;
         smoothed[lateGain].target = hallNow * std::sqrt (hallNow) * std::pow (distance / referenceDistance, 0.4);
-        smoothed[output].target = std::pow (10.0, std::clamp (s.outputDb, -60.0, 24.0) / 20.0);
+        // A slider at 0 dB can be a millionth of a dB off: on Apple Silicon the rounding differs from Intel.
+        smoothed[output].target = std::abs (s.outputDb) < 0.01 ? 1.0 : std::pow (10.0, std::clamp (s.outputDb, -60.0, 24.0) / 20.0);
         smoothed[active].target = s.bypassed ? 0.0 : 1.0;
 
         wantedHall = (int) hallIndex (s.hall);
