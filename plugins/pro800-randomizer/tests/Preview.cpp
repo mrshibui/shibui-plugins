@@ -40,6 +40,7 @@ int main (int argc, char* argv[])
     state.setProperty ("autoBars", 4, nullptr);
     state.setProperty ("locks", "1000", nullptr);
     processor.engine.setState (state);
+    processor.engine.changeSettings ([] (auto& s) { s.sendOnOpen = true; });
 
     const std::unique_ptr<juce::AudioProcessorEditor> editor { processor.createEditor() };
     const auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 2.0f);

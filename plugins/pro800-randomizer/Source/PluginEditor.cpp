@@ -567,6 +567,7 @@ void RandomizerEditor::paint (juce::Graphics& g)
                       : view.isWaiting ? juce::String ("Waiting for the next ") + (view.settings.when == RandomizerEngine::When::bar ? "bar..." : "beat...")
                       : view.status.isNotEmpty() ? view.status
                       : ! view.settings.output.isSet() ? juce::String ("Choose the port to the synth, bottom right.")
+                      : view.find != 0 ? juce::String ("Turn a knob or press Vary to make something new from it. The find stays as it is.")
                       : view.sound ? juce::String ("Turn a knob, press Vary, or keep it with Keep.")
                                    : juce::String ("Press New sound. It replaces the sound you are editing on the synth, not its presets.");
     g.setFont (look.monoFont (11.0f));
