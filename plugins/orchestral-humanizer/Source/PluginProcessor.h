@@ -3,6 +3,7 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Humanizer.h"
+#include "Follower.h"
 
 // Starting points per section. They set the sliders and nothing else.
 struct SectionPreset
@@ -60,12 +61,14 @@ public:
     Dot getDot (juce::uint32 index) const noexcept;
 
     juce::AudioProcessorValueTreeState parameters;
+    conductor::Follower follower;
 
 private:
     static BusesProperties makeBuses();
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     Humanizer::Settings readSettings() const;
-    double findBeat (int numSamples);
+    using Position = juce::Optional<juce::AudioPlayHead::PositionInfo>;
+    double findBeat (const Position&, int numSamples);
     void newInstanceSeed (juce::uint64);
 
     Humanizer humanizer;

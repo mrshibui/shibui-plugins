@@ -19,6 +19,8 @@ sliders. The values are starting points, so trust your ears.
 | CC 1 Swell | The same swell for long notes. Works on tracks that send CC 1 themselves; nothing is made up |
 | Keyswitches below | Notes under this key are left alone. Set it just above your highest keyswitch |
 | Take | Another take is another performance. On **free** it is different every time |
+| Dirigent | Follows the arc of the Dirigent plug-in with this letter. *Off*: plays by itself |
+| Arc | How much softer and stiller it gets where that arc is low. 0% is nothing |
 
 ## Set the track delay to -30 ms
 
@@ -34,6 +36,8 @@ that the first notes have room. Bypass the plug-in while you play in a part, bec
 ## Good to know
 
 - The same place in the song gets the same variation every time, so a bounce sounds like the playback.
+- Dirigent is a plug-in with one arc of tension for the whole song. At full tension everything is as you set it. Where
+  the arc is low, notes are softer and Timing, Velocity, Drift, Swell and CC 1 Swell do less.
 - Tracks with the same Take breathe together, but each has players of its own. A duplicated track plays exactly like the
   original; give it another Take.
 - Overlapping notes keep overlapping and separate notes stay separate, so legato transitions stay as you wrote them.

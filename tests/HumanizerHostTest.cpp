@@ -67,7 +67,9 @@ static int run (const juce::StringArray& args)
 {
     juce::AudioPluginFormatManager formats;
     formats.addFormat (std::make_unique<juce::VST3PluginFormat>());
+   #if JUCE_MAC
     formats.addFormat (std::make_unique<juce::AudioUnitPluginFormat>());
+   #endif
 
     juce::OwnedArray<juce::PluginDescription> found;
     for (auto* format : formats.getFormats())

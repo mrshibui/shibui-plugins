@@ -24,6 +24,7 @@ if(APPLE)
         IS_MIDI_EFFECT TRUE
         IS_SYNTH       FALSE)
     shibui_configure_plugin(OrchestralHumanizerAU SOURCES ${HUMANIZER_SOURCES})
+    target_link_libraries(OrchestralHumanizerAU PRIVATE shibui_conductor)
 endif()
 
 juce_add_plugin(OrchestralHumanizerVST3 ${HUMANIZER_COMMON}
@@ -33,9 +34,11 @@ juce_add_plugin(OrchestralHumanizerVST3 ${HUMANIZER_COMMON}
     IS_SYNTH        TRUE
     VST3_CATEGORIES Instrument Tools)
 shibui_configure_plugin(OrchestralHumanizerVST3 SOURCES ${HUMANIZER_SOURCES})
+target_link_libraries(OrchestralHumanizerVST3 PRIVATE shibui_conductor)
 
 add_executable(humanizer_tests ${PROJECT_SOURCE_DIR}/tests/HumanizerTests.cpp)
 target_include_directories(humanizer_tests PRIVATE Source)
+target_link_libraries(humanizer_tests PRIVATE shibui_conductor)
 add_test(NAME humanizer COMMAND humanizer_tests)
 
 # Loads the finished plug-ins the way a host does and plays notes through them.
@@ -54,3 +57,4 @@ target_compile_definitions(humanizer_preview PRIVATE
     JucePlugin_Name="Orchestral Humanizer" JucePlugin_IsMidiEffect=1 JUCE_MODAL_LOOPS_PERMITTED=1)
 target_include_directories(humanizer_preview PRIVATE Source)
 shibui_configure_plugin(humanizer_preview SOURCES ${HUMANIZER_SOURCES} ${PROJECT_SOURCE_DIR}/tests/HumanizerPreview.cpp)
+target_link_libraries(humanizer_preview PRIVATE shibui_conductor)

@@ -247,6 +247,54 @@ int main()
         }
         for (auto& [note, isSounding] : sounding) CHECK (! isSounding);
     }
+    { // Dirigent: full tension changes nothing, calm is softer and moves half as much
+        const auto play = [] (const conductor::Arc* arc)
+        {
+            Rig r;
+            r.settings.following = { arc, 1.0, 0.0, 0, 1.0 / 24000.0 };
+            for (int i = 0; i < 64; ++i)
+            {
+                r.send (0x90, 60 + i % 12, 100, i * 12000 + 6000);
+                r.send (0x80, 60 + i % 12, 0, i * 12000 + 14000);
+            }
+            r.send (0x90, 10, 100, 64 * 12000);
+            r.finish();
+            return r.heard;
+        };
+        const auto make = [] (float from, float to)
+        {
+            const conductor::Point points[] { { 0.0f, from }, { 32.0f, to } };
+            conductor::Arc arc;
+            arc.set (points, 2);
+            return arc;
+        };
+        const auto full = make (1, 1), calm = make (0, 0), rise = make (0, 1);
+        const conductor::Arc none;
+        const auto plain = play (nullptr), a = play (&full), b = play (&calm), c = play (&rise), d = play (&none);
+        CHECK (plain.size() == 129 && a.size() == plain.size() && b.size() == plain.size() && d.size() == plain.size());
+        auto wide = 0.0, narrow = 0.0, first = 0.0, last = 0.0;
+        for (std::size_t i = 0; i < plain.size(); ++i)
+        {
+            CHECK (a[i].time == plain[i].time && a[i].data == plain[i].data && d[i].time == plain[i].time && d[i].data == plain[i].data);
+            if (plain[i].rank != 2) continue;
+            CHECK (b[i].data[2] >= 30 && b[i].data[2] <= 50);   // 40, and half of 14 around it
+        }
+        for (int i = 0; i < 64; ++i)
+        {
+            const auto offset = [i] (const std::vector<Event>& heard)
+            {
+                auto n = 0;
+                for (const auto& e : heard) if (e.rank == 2 && n++ == i) return (double) (e.time - (i * 12000 + 6000) - mean);
+                return 0.0;
+            };
+            wide += std::abs (offset (plain));
+            narrow += std::abs (offset (b));
+        }
+        CHECK (narrow > 0.45 * wide && narrow < 0.55 * wide);
+        auto n = 0;
+        for (const auto& e : c) if (e.rank == 2) { if (n < 8) first += e.data[2] / 8.0; if (n >= 56 && n < 64) last += e.data[2] / 8.0; ++n; }
+        CHECK (first < 60 && last > 85);
+    }
     { // more notes than fit: the first ones go early, nothing is lost
         Rig r;
         for (int i = 0; i < 5000; ++i) r.send (0xb0, 7, i & 127, 100);

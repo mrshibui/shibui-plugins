@@ -9,6 +9,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include "Arc.h"
 
 class Humanizer
 {
@@ -27,7 +28,23 @@ public:
         double breathBeats = 8.0;    // length of one breath: in and out
         int keyswitchesBelow = 0;    // notes under this number pass untouched
         std::uint64_t sectionSeed = 0, playerSeed = 0;
+        conductor::Following following;   // the arc of Dirigent, if there is one
+        double loudness = 1.0;            // set by conducted()
     };
+
+    // The settings for one place in the song. In a calm place notes are softer and everything moves less, down to
+    // half. At full tension the settings are as they are, so a note is never pushed harder than it was played.
+    static Settings conducted (Settings s, std::int64_t time) noexcept
+    {
+        if (! s.following.isActive())
+            return s;
+        const auto calm = s.following.amount * (1.0 - s.following.tensionAt (time));
+        const auto movement = 1.0 - 0.5 * calm;
+        for (auto* setting : { &s.timingMs, &s.driftMs, &s.velocity, &s.swell, &s.dynamics })
+            *setting *= movement;
+        s.loudness = 1.0 - 0.6 * calm;
+        return s;
+    }
 
     struct Event
     {
@@ -61,10 +78,11 @@ public:
     // Times are samples on a clock that only runs forward. beat is the place in the song, and decides the variation.
     // out (const Event&) is called for messages that can't wait for the next render().
     template <typename Out>
-    void process (const std::uint8_t* data, int size, std::int64_t time, double beat, const Settings& s, Out&& out) noexcept
+    void process (const std::uint8_t* data, int size, std::int64_t time, double beat, const Settings& settings, Out&& out) noexcept
     {
         if (size < 1 || size > 3)
             return;
+        const auto s = conducted (settings, time);
 
         const auto type = data[0] & 0xf0;
         const auto channel = (std::size_t) (data[0] & 0x0f);
@@ -104,8 +122,9 @@ public:
 
     // Keeps CC 1 breathing during long notes. Call it every 10 ms or so.
     template <typename Out>
-    void tick (std::int64_t time, double beat, const Settings& s, Out&& out) noexcept
+    void tick (std::int64_t time, double beat, const Settings& settings, Out&& out) noexcept
     {
+        const auto s = conducted (settings, time);
         for (std::size_t channel = 0; channel < channels.size(); ++channel)
         {
             auto& c = channels[channel];
@@ -247,7 +266,7 @@ private:
 
         const auto change = s.velocity * random (beat, channel, note, s.playerSeed, 2)
                           + s.swell * breath (beat, s.breathBeats, s.sectionSeed ^ 2);
-        const auto played = std::clamp ((int) std::lround (velocity + change), 1, 127);
+        const auto played = std::clamp ((int) std::lround (velocity * s.loudness + change), 1, 127);
         moved = { (double) (start - time) / perMs - meanDelayMs, played - velocity };
         ++noteCount;
         push (start, 2, { (std::uint8_t) (0x90 | channel), (std::uint8_t) note, (std::uint8_t) played }, 3, out);
