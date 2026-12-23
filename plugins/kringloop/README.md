@@ -18,7 +18,8 @@ project.
 - **Song:** plays the scenes in a fixed order from bar 1 of the project. `A2 B8 C` is two bars A, eight bars B and four
   bars C.
 - **OPEN and SAVE** use the same files as the web version.
-- **DRAG MIDI:** drag the button to a track to place the scene there as MIDI, one part per ring.
+- **DRAG MIDI:** drag the button to a track to place the scene there as MIDI, one part per ring on tracks below or next
+  to each other. If Logic asks to import tempo information, choose **No**.
 
 Chance is a throw of the dice per place in the song. If you start at the same place, you hear the same notes, so a bounce
 sounds like playback. Every pass through a loop is a new throw. Kringloop counts in bars of four beats, also when the
@@ -34,10 +35,14 @@ Audio Units > Shibui > Kringloop. Give each ring its own note.
 
 **An instrument per ring** (Logic Pro 11.1 or later): each ring sends on its own channel, 1 to 4 to begin with.
 
-1. Put Kringloop on a software instrument track. Set the MIDI FX slot to **Record MIDI to Track Here**, below Kringloop.
+1. Put Kringloop on a software instrument track. Click the thin empty MIDI FX strip just below Kringloop and choose
+   **Record MIDI to Track Here**. Use an instrument such as ES2 on this track. With Klopfgeist the track does not show up
+   in step 2.
 2. Make a software instrument track for each ring. In the Track inspector choose the first track under
    **Internal MIDI In > MIDI to Track**.
 3. Set **MIDI In Channel** of each track to the channel of its ring.
+4. Turn on input monitoring (**I**) on each of these tracks. Otherwise only the selected track plays.
+5. Mute the first track, because its own instrument plays all rings. The other tracks keep playing.
 
 Apple explains this under
 [Route MIDI internally](https://support.apple.com/guide/logicpro/route-midi-internally-software-instrument-lgcp1efa7c4d/mac).
