@@ -226,6 +226,27 @@ int main()
                 ++(e.status == 0x90 ? ons : offs);
         check (ons == 1 && offs >= 1, "All Notes Off ends what sounds and drops what was still to come");
     }
+
+    // Bypass, which calls flush().
+    {
+        const auto countEnds = [&s] (std::vector<In> events, std::int64_t flushAt, int key)
+        {
+            const auto engine = std::make_unique<Engine>();
+            auto ends = 0;
+            const auto out = [&] (const std::uint8_t* d, int, std::int64_t) { ends += (d[0] & 0xf0) == 0x80 && d[1] == key; };
+            engine->begin (s, 48000.0, 0);
+            for (const auto& e : events)
+                engine->add (&e.a, 3, e.time, out);
+            engine->render (flushAt * ms, out);
+            engine->flush (flushAt * ms, out);
+            return ends;
+        };
+        check (countEnds ({ on (0, 0), off (500, 0) }, 505, 0) == 1, "Bypass ends a keyswitch by hand that was just released");
+        check (countEnds ({ on (0, 0) }, 505, 0) == 1, "and one that is still held");
+        check (countEnds ({ off (0, 60) }, 5, 60) == 1, "and a note that began while bypassed");
+        check (countEnds ({ on (0, 60), off (500, 60) }, 505, 60) == 1, "and a note that was just released, once");
+        check (countEnds ({ on (0, 60), off (50, 60) }, 60, 60) == 0, "but not a note that was never heard");
+    }
     testRandomly();
     std::printf ("%s\n", failures == 0 ? "PASS" : "FAIL");
     return failures != 0;

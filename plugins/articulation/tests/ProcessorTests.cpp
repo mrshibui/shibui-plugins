@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Tests of saving, bypass and the window. Usage for a picture of the window: articulation_processor_tests <output.png>
 #include "PluginProcessor.h"
+#include "../../../shared/tests/BypassTest.h"
 #include <iostream>
 
 static int failures = 0;
@@ -122,6 +123,16 @@ int main (int argc, char* argv[])
         for (int i = 0; i < 20; ++i)
             late += process (p).getNumEvents();
         check (late == 1, "and a note that began in bypass still ends");
+    }
+    for (const auto& [defaults, changing, what] : { std::tuple { true, false, "Nothing hangs when bypass goes on and off" },
+                                                    std::tuple { false, false, "nor with other settings" },
+                                                    std::tuple { false, true, "nor when the settings change while playing" } })
+    {
+        juce::String first;
+        const auto hanging = shibui::countHanging<ArticulationProcessor> (defaults, changing, first);
+        check (hanging == 0, what);
+        if (hanging > 0)
+            std::cout << "      " << hanging << " of 60, " << first << "\n";
     }
     std::cout << (failures == 0 ? "PASS" : "FAIL") << std::endl;
     return failures != 0;

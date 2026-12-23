@@ -112,18 +112,39 @@ public:
         now = std::max (now, end);
     }
 
-    // Ends everything at once. Notes that were not heard yet are left out; controllers are not.
+    // Ends everything at once. Notes that were not heard yet are left out. Controllers and the ends of notes that began
+    // earlier, perhaps while the plug-in was bypassed, are not.
     template <typename Out>
     void flush (std::int64_t time, Out&& out)
     {
         now = std::max (now, time);
+        std::array<std::array<std::uint16_t, 128>, 16> leftOut {};
         for (size_t i = 0; i < count; ++i)
-            if (const auto& e = at (i); e.type == Type::other)
+        {
+            const auto& e = at (i);
+            auto& channel = channels[(size_t) e.channel()];
+            const auto key = (size_t) (e.data[1] & 127);
+            auto& skipped = leftOut[(size_t) e.channel()][key];
+            if (e.type == Type::on || e.type == Type::switchOn)
+                ++skipped;
+            else if (e.type != Type::other && skipped > 0)
+                --skipped;
+            else
+            {
+                if (e.type == Type::off && channel.sounding[key] > 0)
+                    --channel.sounding[key];
+                if (e.type == Type::switchOff && channel.byHandSounding[key] > 0)
+                    --channel.byHandSounding[key];
                 out (e.data.data(), e.size, now);
+            }
+        }
         count = 0;
         for (int c = 0; c < 16; ++c)
         {
             releaseKeyswitch (c, now, out);
+            for (int key = 0; key < 128; ++key)
+                for (int n = channels[(size_t) c].byHandSounding[(size_t) key]; n > 0; --n)
+                    send (0x80 | c, key, 64, now, out);
             for (int key = 0; key < 128; ++key)
                 for (int n = channels[(size_t) c].sounding[(size_t) key]; n > 0; --n)
                     send (0x80 | c, key, 64, now, out);
@@ -174,7 +195,8 @@ private:
         // As it goes out.
         std::array<std::uint8_t, 128> sounding {};
         int numSounding = 0;
-        int byHandDown = 0;                                 // keyswitches that the player holds
+        std::array<std::uint8_t, 128> byHandSounding {};    // keyswitches that the player holds
+        int byHandDown = 0;                                 // and how many there are
         int current = -1;                                   // keyswitch that was sent last
         int pressed = -1;                                   // and has to be released
         std::int64_t releaseAt = 0, lastNoteAt = 0;
@@ -280,10 +302,16 @@ private:
         {
             releaseKeyswitch (e.channel(), now, out);
             ++channel.byHandDown;
+            if (channel.byHandSounding[(size_t) key] < 255)
+                ++channel.byHandSounding[(size_t) key];
             channel.current = -1;
         }
         else if (e.type == Type::switchOff)
+        {
             channel.byHandDown = std::max (0, channel.byHandDown - 1);
+            if (channel.byHandSounding[(size_t) key] > 0)
+                --channel.byHandSounding[(size_t) key];
+        }
 
         out (e.data.data(), e.size, now);
         first = (first + 1) % maxQueue;
