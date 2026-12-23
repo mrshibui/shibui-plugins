@@ -187,6 +187,11 @@ void RecallEngine::perform (Job current, const Settings& s, const std::optional<
         return;
     }
 
+    {
+        // Until this is done, or when it stops halfway, no sound is known to be on the synth.
+        const std::scoped_lock lock (mutex);
+        lastSent.clear();
+    }
     const auto outcome = s.synth == SynthType::jv1080 ? recall::jv1080::restore (link, device, sound->sound, s.input.isSet())
                                                       : recall::pro800::restore (link, sound->sound);
     const std::scoped_lock lock (mutex);
