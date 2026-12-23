@@ -2,6 +2,7 @@
 // Tests of recording from a host, saving and linked copies. Usage for a picture of the window:
 // partituur_processor_tests <output.png>
 #include "PluginProcessor.h"
+#include "../../../shared/tests/BypassTest.h"
 #include <iostream>
 
 using namespace partituur;
@@ -210,6 +211,16 @@ int main (int argc, char* argv[])
         check (one.save (file.getFile()) && file.getFile().loadFileAsString().contains ("<work-title>"), "Saves a file");
         PartituurProcessor empty;
         check (! empty.save (file.getFile()), "but not an empty score");
+    }
+    for (const auto& [defaults, changing, what] : { std::tuple { true, false, "Nothing hangs when bypass goes on and off" },
+                                                    std::tuple { false, false, "nor with other settings" },
+                                                    std::tuple { false, true, "nor when the settings change while playing" } })
+    {
+        juce::String first;
+        const auto hanging = shibui::countHanging<PartituurProcessor> (defaults, changing, first);
+        check (hanging == 0, what);
+        if (hanging > 0)
+            std::cout << "      " << hanging << " of 60, " << first << "\n";
     }
     std::cout << (failures == 0 ? "PASS" : "FAIL") << std::endl;
     return failures != 0;
