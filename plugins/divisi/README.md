@@ -35,8 +35,13 @@ these instruments; drag the ends of a bar to match your own library.
 ## Set the track delay
 
 The plug-in has to wait for the whole chord before it can divide it, so everything is late by the chord window, 30 ms to
-begin with. Set the **track delay** of your instrument tracks to -30 ms to cancel that out. Are your chords exactly on
-the grid? Then set the chord window to 0: there is no delay, and nothing to correct.
+begin with. A **track delay** of -30 ms cancels that out:
+
+- *Logic, a copy per section*: on every track that has Divisi.
+- *Logic, one copy*: on the tracks of the sections, after you have recorded their parts.
+- *Ableton Live*: on the track with the chords. On the instrument tracks it does nothing.
+
+Are your chords exactly on the grid? Then set the chord window to 0: there is no delay, and nothing to correct.
 
 ## In Logic Pro
 
@@ -50,9 +55,16 @@ Load an instrument on every track that has Divisi. Logic does not run MIDI FX on
 
 **One copy** (Logic Pro 11.1 or later): the chords are on one track, and each section sends on its own channel.
 
-1. Put Divisi on a software instrument track. Set the MIDI FX slot below it to **Record MIDI to Track Here**.
-2. Make a software instrument track for each section. In the Track inspector choose the first track under
-   **Internal MIDI In > MIDI to Track**, and set **MIDI In Channel** to the channel of the section.
+1. Put Divisi on the software instrument track with the chords. Leave *This copy plays* at *All sections*.
+2. Make a software instrument track for each section. In the Track inspector choose the track with the chords under
+   **Internal MIDI In > Instrument Input**, and set **MIDI In Channel** to the channel of the section.
+3. Turn on **I** (input monitoring) on the tracks of the sections to hear them, and turn the volume of the first track
+   down.
+4. Record-enable the tracks of the sections and record their parts before you bounce. In a bounce without recorded parts
+   the sections are late, and not evenly.
+
+Don't use **Record MIDI to Track Here** below Divisi on the track with the chords: the regions on that track then skip
+Divisi.
 
 Apple explains this under
 [Route MIDI internally](https://support.apple.com/guide/logicpro/route-midi-internally-software-instrument-lgcp1efa7c4d/mac).
