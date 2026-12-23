@@ -172,7 +172,7 @@ DivisiEditor::DivisiEditor (DivisiProcessor& p)
     window.onValueChange = [this] { divisiProcessor.edit ([this] (Settings& s) { s.windowMs = (int) window.getValue(); }); refresh(); };
     keyswitches.onValueChange = [this] { divisiProcessor.edit ([this] (Settings& s) { s.keyswitchesBelow = (int) keyswitches.getValue(); }); refresh(); };
 
-    setSize (760, 480);
+    setSize (760, 452);
     startTimerHz (30);
 }
 
@@ -189,11 +189,11 @@ void DivisiEditor::showMenu (juce::Component& target, const juce::StringArray& i
     for (int i = 0; i < items.size(); ++i)
         menu.addItem (i + 1, items[i], true, i == current);
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (target),
-                        [safe = juce::Component::SafePointer<DivisiEditor> (this), choose = std::move (choose)] (int chosen)
+                        [safe = juce::Component::SafePointer<DivisiEditor> (this), action = std::move (choose)] (int chosen)
     {
         if (safe != nullptr && chosen > 0)
         {
-            choose (chosen - 1);
+            action (chosen - 1);
             safe->refresh();
         }
     });

@@ -26,7 +26,7 @@ these instruments; drag the ends of a bar to match your own library.
 
 - Voices never cross: a section higher in the list never plays below one that is lower in the list. The basses (8VB)
   follow the lowest note.
-- A section divides into two or more parts only when there are more notes than sections.
+- A section only plays several notes when the other sections are busy or can't reach them.
 - A note that sounds stays where it is, also when you let go of other keys. So you can play a melody over a held chord,
   and overlapping notes in the melody stay in one section, for legato.
 - Sections that play a note together can part when you add a note.
