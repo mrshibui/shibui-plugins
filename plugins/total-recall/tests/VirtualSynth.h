@@ -31,6 +31,12 @@ struct VirtualSynth
     int received = 0;
 
 private:
+    // Logic, when it is open, asks every new MIDI port whether a Mackie controller is behind it.
+    static bool isControllerSearch (const recall::Bytes& m)
+    {
+        return m.size() > 4 && m[0] == 0xf0 && m[1] == 0x00 && m[2] == 0x00 && m[3] == 0x66;
+    }
+
     static void read (const MIDIPacketList* list, void* context, void*)
     {
         auto& self = *static_cast<VirtualSynth*> (context);
@@ -43,8 +49,11 @@ private:
                 const auto isController = (self.partial[0] & 0xf0) == 0xb0 && self.partial.size() == 3;
                 if (packet->data[i] != 0xf7 && ! isController)
                     continue;
+                const auto message = std::exchange (self.partial, {});
+                if (isControllerSearch (message))
+                    continue;
                 ++self.received;
-                for (const auto& reply : self.synth.receive (std::exchange (self.partial, {})))
+                for (const auto& reply : self.synth.receive (message))
                 {
                     alignas (MIDIPacketList) std::uint8_t storage[1024];
                     auto* out = reinterpret_cast<MIDIPacketList*> (storage);
