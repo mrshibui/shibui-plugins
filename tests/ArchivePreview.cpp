@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Usage: archive_sound_preview <output.png>
+//        archive_sound_preview --presets                       checks that presets survive saving and reopening
 //        archive_sound_preview <input.wav> <output folder>     one file per preset
 #include "PluginProcessor.h"
 #include <iostream>
@@ -58,9 +59,48 @@ static int renderPresets (const juce::File& input, const juce::File& folder)
     return 0;
 }
 
+// What the preset menu of a newly opened window shows.
+static juce::String shownPreset (ArchiveSoundProcessor& processor)
+{
+    const std::unique_ptr<juce::AudioProcessorEditor> editor { processor.createEditor() };
+    for (auto* child : editor->getChildren())
+        if (const auto* menu = dynamic_cast<juce::ComboBox*> (child))
+            return menu->getSelectedId() == 0 ? menu->getTextWhenNothingSelected() : menu->getText();
+    return "no menu";
+}
+
+static int checkPresets()
+{
+    auto failures = 0;
+    const auto reopen = [&] (ArchiveSoundProcessor& original, int expected, const juce::String& name)
+    {
+        juce::MemoryBlock saved;
+        original.getStateInformation (saved);
+        ArchiveSoundProcessor reopened;
+        reopened.applyPreset (expected == 3 ? 4 : 3);   // so that the default cannot pass by accident
+        reopened.setStateInformation (saved.getData(), (int) saved.getSize());
+        const auto shown = shownPreset (reopened);
+        const auto ok = reopened.findMatchingPreset() == expected && shown == name;
+        std::cout << (ok ? "ok      " : "FAILED  ") << name << " comes back as " << shown << "\n";
+        failures += ok ? 0 : 1;
+    };
+    for (size_t i = 0; i < presets.size(); ++i)
+    {
+        ArchiveSoundProcessor processor;
+        processor.applyPreset ((int) i);
+        reopen (processor, (int) i, presets[i].name);
+    }
+    ArchiveSoundProcessor changed;
+    changed.applyPreset (2);
+    changed.parameters.getParameter ("noise")->setValueNotifyingHost (0.11f);
+    reopen (changed, -1, "Own setting");
+    return failures == 0 ? 0 : 1;
+}
+
 int main (int argc, char* argv[])
 {
     juce::ScopedJuceInitialiser_GUI gui;
+    if (argc == 2 && juce::String (argv[1]) == "--presets") return checkPresets();
     if (argc == 2) return drawWindow (fileFrom (argv[1]));
     if (argc == 3) return renderPresets (fileFrom (argv[1]), fileFrom (argv[2]));
     return 2;

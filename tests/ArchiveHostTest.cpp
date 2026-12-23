@@ -137,6 +137,59 @@ static int run (const juce::String& id)
     const auto restored = play (1000.0, 0.5f, 0.0f);
     check (std::abs (restored.first - wide.first) < 0.1 && restored.second < -100.0, "saved settings come back");
 
+    // The same with a fresh copy of the plug-in, as when a project is opened again. Each round has other settings.
+    juce::Random random (78);
+    auto allBack = true;
+    int compared = 0;
+    for (int round = 0; round < 10; ++round)
+    {
+        for (auto* p : plugin->getParameters())
+            p->setValueNotifyingHost (p->isBoolean() || p->getNumSteps() == 2 ? (float) random.nextInt (2) : random.nextFloat());
+        play (1000.0, 0.1f, 0.1f);
+        juce::MemoryBlock saved;
+        plugin->getStateInformation (saved);
+
+        const auto reopened = formats.createPluginInstance (*found[0], 48000.0, 512, error);
+        if (reopened == nullptr)
+        {
+            check (false, "a second copy loads: " + error);
+            break;
+        }
+        // Hosts restore before or after they start the audio.
+        if (round % 2 == 0)
+            reopened->prepareToPlay (48000.0, 512);
+        reopened->setStateInformation (saved.getData(), (int) saved.getSize());
+        if (round % 2 == 1)
+            reopened->prepareToPlay (48000.0, 512);
+        juce::AudioBuffer<float> audio (2, 512);
+        audio.clear();
+        juce::MidiBuffer midi;
+        reopened->processBlock (audio, midi);
+
+        for (auto* p : plugin->getParameters())
+        {
+            // The wrapper adds parameters of its own, such as Bypass; those are compared too.
+            const auto name = p->getName (100);
+            const juce::AudioProcessorParameter* match = nullptr;
+            for (auto* q : reopened->getParameters())
+                if (q->getName (100) == name)
+                    match = q;
+            ++compared;
+            // The random values lie between two steps of a slider and the plug-in rounds them. So compare what the
+            // user reads, and allow less than one step (1 % at most) in the raw value.
+            if (match == nullptr || match->getText (match->getValue(), 100) != p->getText (p->getValue(), 100)
+                || std::abs (match->getValue() - p->getValue()) > 0.01f)
+            {
+                allBack = false;
+                std::cout << "        round " << round << ", " << name << ": saved " << p->getText (p->getValue(), 100) << " (" << p->getValue()
+                          << "), back " << (match != nullptr ? match->getText (match->getValue(), 100) : juce::String ("nothing"))
+                          << " (" << (match != nullptr ? match->getValue() : -1.0f) << ")\n";
+            }
+        }
+        reopened->releaseResources();
+    }
+    check (allBack && compared >= 120, "a reopened project has every setting back (" + juce::String (compared) + " values)");
+
     plugin->releaseResources();
     plugin->setPlayHead (nullptr);
     return failures == 0 ? 0 : 1;
