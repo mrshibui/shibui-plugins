@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <juce_audio_utils/juce_audio_utils.h>
+#include "Humanizer.h"
+
+// Starting points per section. They set the sliders and nothing else.
+struct SectionPreset
+{
+    const char* name;
+    float timing, drift, breath, velocity, swell, dynamics;
+};
+
+inline constexpr std::array<SectionPreset, 4> sectionPresets {{
+    //              timing  drift  breath  velocity  swell  CC 1
+    { "STRINGS",     14.0f,  8.0f,   8.0f,     6.0f,  8.0f, 8.0f },   // many players: wide and slow
+    { "WOODWINDS",    8.0f,  5.0f,   4.0f,     8.0f,  7.0f, 7.0f },   // soloists: tighter, shorter breaths
+    { "BRASS",       10.0f,  6.0f,   6.0f,     7.0f, 10.0f, 8.0f },   // large swells
+    { "PERCUSSION",   4.0f,  2.0f,  16.0f,     9.0f,  4.0f, 0.0f },   // tight in time, uneven in force
+}};
+
+class HumanizerProcessor final : public juce::AudioProcessor
+{
+public:
+    HumanizerProcessor();
+
+    void prepareToPlay (double sampleRate, int maximumBlockSize) override;
+    void releaseResources() override {}
+    bool isBusesLayoutSupported (const BusesLayout&) const override;
+    using juce::AudioProcessor::processBlock;
+    using juce::AudioProcessor::processBlockBypassed;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void processBlockBypassed (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return true; }
+    bool isMidiEffect() const override { return JucePlugin_IsMidiEffect; }
+    double getTailLengthSeconds() const override { return 0.1; }   // notes on their way out
+
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int) override {}
+    const juce::String getProgramName (int) override { return "Default"; }
+    void changeProgramName (int, const juce::String&) override {}
+
+    void getStateInformation (juce::MemoryBlock&) override;
+    void setStateInformation (const void*, int) override;
+
+    void applyPreset (const SectionPreset&);
+    bool matchesPreset (const SectionPreset&) const;
+
+    // The newest notes, for the display. Written by the audio thread only.
+    struct Dot { float offsetMs; int velocityChange; };
+    static constexpr juce::uint32 numDots = 24;
+    juce::uint32 getNoteCount() const noexcept { return noteCount.load (std::memory_order_acquire); }
+    Dot getDot (juce::uint32 index) const noexcept;
+
+    juce::AudioProcessorValueTreeState parameters;
+
+private:
+    static BusesProperties makeBuses();
+    static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
+    Humanizer::Settings readSettings() const;
+    double findBeat (int numSamples);
+    void newInstanceSeed (juce::uint64);
+
+    Humanizer humanizer;
+    juce::MidiBuffer result;
+    std::int64_t clock = 0;
+    double freeBeat = 0.0, beatsPerSample = 0.0;
+    std::uint64_t freeSeed = 0;
+    bool wasBypassed = false, wasPlaying = false;
+
+    std::atomic<float>*timing, *drift, *breath, *velocity, *swell, *dynamics, *keyswitches, *take;
+    std::atomic<juce::uint64> instanceSeed { 0 };
+
+    std::array<std::atomic<juce::uint32>, numDots> dots {};
+    std::atomic<juce::uint32> noteCount { 0 };
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HumanizerProcessor)
+};
