@@ -67,6 +67,7 @@ private:
     divisi::Settings playingSettings = divisi::makeDefaults();
     std::uint64_t seenRevision = 0;
     divisi::Engine engine;
+    divisi::Passed passed;
     juce::MidiBuffer result;
     std::int64_t clock = 0;
     bool wasBypassed = false;

@@ -42,6 +42,101 @@ struct Settings
     bool operator== (const Settings&) const = default;
 };
 
+// Which sustain pedal and pitch bend a channel got, so that they can be let go when it gets nothing more.
+class Controllers
+{
+public:
+    void sent (const std::uint8_t* data, int size)
+    {
+        if (size < 3)
+            return;
+        const auto bit = (std::uint16_t) (1u << (data[0] & 15));
+        const auto set = [bit] (std::uint16_t& bits, bool on) { bits = (std::uint16_t) (on ? bits | bit : bits & ~bit); };
+        if ((data[0] & 0xf0) == 0xb0 && data[1] == 64)
+            set (pedal, data[2] >= 64);
+        else if ((data[0] & 0xf0) == 0xb0 && data[1] == 121)     // reset all controllers
+        {
+            set (pedal, false);
+            set (bend, false);
+        }
+        else if ((data[0] & 0xf0) == 0xe0)
+            set (bend, data[1] != 0 || data[2] != 64);
+    }
+
+    template <typename Out>
+    void letGo (std::uint16_t channels, std::int64_t time, Out&& out)
+    {
+        for (int c = 0; c < 16; ++c)
+        {
+            if (((channels & pedal) >> c & 1) != 0)
+                send ((std::uint8_t) (0xb0 | c), 64, 0, time, out);
+            if (((channels & bend) >> c & 1) != 0)
+                send ((std::uint8_t) (0xe0 | c), 0, 64, time, out);
+        }
+        pedal &= (std::uint16_t) ~channels;
+        bend &= (std::uint16_t) ~channels;
+    }
+
+private:
+    template <typename Out>
+    static void send (std::uint8_t a, std::uint8_t b, std::uint8_t c, std::int64_t time, Out&& out)
+    {
+        const std::uint8_t data[] { a, b, c };
+        out (data, 3, time);
+    }
+    std::uint16_t pedal = 0, bend = 0;           // one bit per channel
+};
+
+// Notes that went through while the plug-in was bypassed. They end the same way, also when the bypass is off by then.
+class Passed
+{
+public:
+    void reset() { *this = {}; }
+
+    // An event during bypass.
+    void add (const std::uint8_t* data, int size)
+    {
+        if (size < 3 || data[0] >= 0xf0)
+            return;
+        const auto kind = data[0] & 0xf0;
+        if (kind == 0x80 || kind == 0x90)
+            held[data[0] & 15][data[1] & 127] = kind == 0x90 && data[2] > 0;
+        controllers.sent (data, size);
+    }
+
+    template <typename Out>
+    void bypassEnds (std::int64_t time, Out&& out) { controllers.letGo (0xffff, time, out); }
+
+    // An event after bypass. Returns true if it was the end of a note from before, and has been dealt with.
+    template <typename Out>
+    bool finish (const std::uint8_t* data, int size, std::int64_t time, Out&& out)
+    {
+        if (size < 3 || data[0] >= 0xf0)
+            return false;
+        const auto kind = data[0] & 0xf0, channel = data[0] & 15;
+        if (kind == 0x80 || kind == 0x90)
+            return end (channel, data[1] & 127, time, out) && (kind == 0x80 || data[2] == 0);
+        if (kind == 0xb0 && (data[1] == 120 || data[1] >= 123))
+            for (int key = 0; key < 128; ++key)
+                end (channel, key, time, out);
+        return false;
+    }
+
+private:
+    template <typename Out>
+    bool end (int channel, int key, std::int64_t time, Out&& out)
+    {
+        if (! std::exchange (held[(size_t) channel][(size_t) key], false))
+            return false;
+        const std::uint8_t data[] { (std::uint8_t) (0x80 | channel), (std::uint8_t) key, 64 };
+        out (data, 3, time);
+        return true;
+    }
+
+    std::array<std::array<bool, 128>, 16> held {};
+    Controllers controllers;
+};
+
 class Engine
 {
 public:
@@ -64,6 +159,12 @@ public:
                     for (int key = 0; key < 128; ++key)
                         silence (voices[(size_t) s][(size_t) key], out);
         }
+
+        std::uint16_t used = 0;
+        for (int s = 0; s < numSections; ++s)
+            if (settings.sections[(size_t) s].role != Role::off && isSent (s))
+                used |= (std::uint16_t) (1u << (settings.sections[(size_t) s].channel - 1));
+        controllers.letGo ((std::uint16_t) ~used, now, out);
     }
 
     template <typename Out>
@@ -109,6 +210,14 @@ public:
         }
         keys = {};
         queued = 0;
+    }
+
+    // Bypass: from now on the events go around the engine.
+    template <typename Out>
+    void leave (std::int64_t time, Out&& out)
+    {
+        flush (time, out);
+        controllers.letGo (0xffff, time, out);
     }
 
     bool isSounding (int section, int key) const { return voices[(size_t) section][(size_t) key].sounding; }
@@ -517,11 +626,13 @@ private:
                 continue;
             done |= 1u << channel;
             copy[0] = (std::uint8_t) ((data[0] & 0xf0) | channel);
+            controllers.sent (copy.data(), size);
             out (copy.data(), std::min (size, 3), time);
         }
     }
 
     Settings settings;
+    Controllers controllers;
     int onlySection = -1;
     std::int64_t window = 0, now = std::numeric_limits<std::int64_t>::min();
     std::array<Key, 128> keys {};

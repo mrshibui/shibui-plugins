@@ -130,6 +130,7 @@ void DivisiProcessor::setLinkLetter (int letter)
 void DivisiProcessor::prepareToPlay (double, int)
 {
     engine.reset();
+    passed.reset();
     clock = 0;
     result.ensureSize (16384);
     showNotes();
@@ -150,7 +151,6 @@ bool DivisiProcessor::isBusesLayoutSupported (const BusesLayout& layout) const
 void DivisiProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();   // only the VST3 has an audio output, and it is silent
-    wasBypassed = false;
 
     // Take over changed settings. If somebody is just writing them, the next block will do.
     if (const juce::SpinLock::ScopedTryLockType pointer (sharedLock); pointer.isLocked())
@@ -172,8 +172,11 @@ void DivisiProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiB
     };
 
     engine.begin (playingSettings, juce::roundToInt (plays->load()) - 1, getSampleRate(), clock, out);
+    if (std::exchange (wasBypassed, false))
+        passed.bypassEnds (clock, out);
     for (const auto event : midi)
-        engine.add (event.data, event.numBytes, clock + event.samplePosition, out);
+        if (! passed.finish (event.data, event.numBytes, clock + event.samplePosition, out))
+            engine.add (event.data, event.numBytes, clock + event.samplePosition, out);
     clock += numSamples;
     engine.render (clock, [this, numSamples] (const std::uint8_t* data, int size, std::int64_t time)
     {
@@ -186,10 +189,12 @@ void DivisiProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiB
 void DivisiProcessor::processBlockBypassed (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();
+    for (const auto event : midi)
+        passed.add (event.data, event.numBytes);
     if (! std::exchange (wasBypassed, true))
     {
         result.clear();
-        engine.flush (clock, [this] (const std::uint8_t* data, int size, std::int64_t) { result.addEvent (data, size, 0); });
+        engine.leave (clock, [this] (const std::uint8_t* data, int size, std::int64_t) { result.addEvent (data, size, 0); });
         result.addEvents (midi, 0, -1, 0);
         midi.swapWith (result);
         showNotes();

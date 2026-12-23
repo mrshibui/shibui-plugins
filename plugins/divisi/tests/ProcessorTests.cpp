@@ -119,6 +119,58 @@ int main (int argc, char* argv[])
         check (process (a, chord ({ 60 }), true).getNumEvents() == 1, "and lets new notes through as they are");
     }
     {
+        // Bypass on or off while a key or the pedal is held: everything that started also ends.
+        for (const auto windowMs : { 0, 30 })
+            for (const auto startBypassed : { true, false })
+                for (const auto endBypassed : { true, false })
+                {
+                    DivisiProcessor a;
+                    a.edit ([windowMs] (divisi::Settings& s) { s.windowMs = windowMs; });
+                    prepare (a);
+                    std::map<std::pair<int, int>, bool> notes;
+                    std::map<int, bool> pedal, bend;
+                    auto started = 0;
+                    const auto run = [&] (const juce::MidiBuffer& midi, bool bypassed)
+                    {
+                        for (const auto event : process (a, midi, bypassed))
+                        {
+                            const auto m = event.getMessage();
+                            if (m.isNoteOnOrOff())
+                                notes[{ m.getChannel(), m.getNoteNumber() }] = m.isNoteOn();
+                            started += m.isNoteOn();
+                            if (m.isControllerOfType (64)) pedal[m.getChannel()] = m.getControllerValue() >= 64;
+                            if (m.isPitchWheel()) bend[m.getChannel()] = m.getPitchWheelValue() != 8192;
+                        }
+                    };
+                    auto down = chord ({ 12, 60, 64 });          // 12 is a keyswitch
+                    down.addEvent (juce::MidiMessage::controllerEvent (1, 64, 127), 0);
+                    down.addEvent (juce::MidiMessage::pitchWheel (1, 9000), 0);
+                    juce::MidiBuffer up;
+                    for (const auto n : { 12, 60, 64 })
+                        up.addEvent (juce::MidiMessage::noteOff (1, n), 0);
+                    up.addEvent (juce::MidiMessage::controllerEvent (1, 64, 0), 0);
+                    up.addEvent (juce::MidiMessage::pitchWheel (1, 8192), 0);
+
+                    run ({}, startBypassed);
+                    run (down, startBypassed);
+                    for (int i = 0; i < 5; ++i) run ({}, startBypassed);
+                    for (int i = 0; i < 5; ++i) run ({}, endBypassed);
+                    run (up, endBypassed);
+                    for (int i = 0; i < 5; ++i) run ({}, endBypassed);
+
+                    const auto open = [] (const auto& map) { return std::any_of (map.begin(), map.end(), [] (const auto& x) { return x.second; }); };
+                    check (started > 0 && ! open (notes) && ! open (pedal) && ! open (bend),
+                           startBypassed == endBypassed ? "Nothing hangs without a switch" : "Nothing hangs when bypass switches while keys are held");
+                }
+    }
+    {
+        DivisiProcessor a;
+        prepare (a);
+        process (a, chord ({ 60 }), true);
+        const auto again = process (a, chord ({ 60 }));
+        check (again.getNumEvents() == 1 && (*again.begin()).getMessage().isNoteOff(), "The same key again ends the note from the bypass first");
+    }
+    {
         // Hosts can load several states between two audio blocks. The last one has to count for the notes too.
         const auto stateFor = [] (int channel)
         {

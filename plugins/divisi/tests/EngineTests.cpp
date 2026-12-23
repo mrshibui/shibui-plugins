@@ -224,6 +224,14 @@ int main()
     }
     {
         Player p;
+        p.play ({ { 100, 0xb0, 64, 127 }, { 100, 0xe0, 0, 90 } }, 512);
+        p.sent.clear();
+        p.settings.sections[0].channel = 9;
+        p.engine->begin (p.settings, -1, 48000.0, 512, [&p] (const std::uint8_t* d, int, std::int64_t time) { p.sent.push_back ({ time, d[0] & 0xf0, (d[0] & 15) + 1, d[1], d[2] }); });
+        check (p.sent == std::vector<Sent> { { 512, 0xb0, 1, 64, 0 }, { 512, 0xe0, 1, 0, 64 } }, "Pedal and pitch bend are let go on a channel that is not used any more");
+    }
+    {
+        Player p;
         p.settings.windowMs = 0;
         p.play (chordAt (700, { 60, 64, 67, 72 }), 4096);
         check (p.chord() == "72 67 64 60 48" && p.sent.front().time == 700, "Window 0: notes at the same moment, no delay", p.chord());
