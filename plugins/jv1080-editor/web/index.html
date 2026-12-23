@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JV-1080 Editor</title>
+<link rel="stylesheet" href="style.css">
+<script src="bridge.js"></script>
+</head>
+<body>
+<header class="sh-bar m-top" aria-label="Connection">
+<div class="topbar">
+  <div class="brand">
+    <a class="logo sh-badge" style="--tc:#e8953a" href="https://music-tools.shibui.nl/" title="All music tools" aria-label="All music tools (music-tools.shibui.nl)">JV</a>
+    <div class="ident"><h1 class="model">JV-1080<span class="vh"> Patch Editor</span></h1><span class="sub">Patch editor</span></div>
+  </div>
+  <div class="midi" role="group" aria-label="MIDI connection">
+    <span class="grp-l" aria-hidden="true">MIDI</span>
+    <label class="f">To JV <select id="midiOut" title="The MIDI port connected to the JV-1080's MIDI IN"></select></label>
+    <label class="f">From JV <select id="midiIn" title="The MIDI port connected to the JV-1080's MIDI OUT. Needed for Get."></select></label>
+    <label class="f unit">Unit <input id="unit" type="number" min="17" max="32" value="17" title="System › MIDI › Unit number on the JV-1080 (factory setting 17)"></label>
+    <label class="sw" title="Send every change to the JV-1080 straight away"><input id="live" type="checkbox" checked><i class="led"></i>Live</label>
+    <label class="sw" title="Send the sound to the JV-1080 when the project opens"><input id="onOpen" type="checkbox"><i class="led"></i>On open</label>
+    <span class="status" id="midiStatus" role="status"><i class="led" id="led"></i><span id="midiText">MIDI off</span></span>
+  </div>
+  <div class="toplinks">
+    <a class="sitelink" href="https://patchrandomizer.shibui.nl/" title="The JV-1080 Patch Randomizer: 128 random patches to audition">Patch randomizer</a>
+<button type="button" class="sh-theme" title="Panel colour: Rack (dark), Light, or Auto to follow your Mac." data-tip="Panel colour|Rack (dark), Light, or Auto to follow your Mac’s light or dark mode."><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/></svg><b>Rack</b></button>    <button type="button" class="btn icon" id="helpBtn" aria-label="Open the user guide" title="How this editor works (F1)">?</button>
+  </div>
+</div>
+</header>
+<main class="rack">
+<section class="mod m-hero" aria-label="Sound">
+  <div class="ear l" aria-hidden="true"><i class="scr"></i><span class="uno"></span><i class="grip"></i><i class="scr"></i></div>
+  <div class="mod-in">
+<div class="hero">
+  <div class="title">
+    <p class="eyebrow"><span id="lcdWhere">TEMP PATCH</span><span id="lcdDirty"></span><span class="poly ver">v@VERSION@</span></p>
+    <label class="vh" for="nameInput">Name</label>
+    <input id="nameInput" class="name" maxlength="12" spellcheck="false" autocomplete="off" title="Name, 12 characters">
+    <div class="tonesw seg" id="toneLeds" role="group" aria-label="Tones on or off"></div>
+  </div>
+  <div class="stats" id="stats" aria-label="Summary"></div>
+</div>
+  </div>
+  <div class="vent" aria-hidden="true"></div><div class="ear r" aria-hidden="true"><i class="scr"></i><i class="grip"></i><i class="scr"></i></div>
+</section>
+<section class="mod m-cmd" aria-label="Commands">
+  <div class="ear l" aria-hidden="true"><i class="scr"></i><span class="uno"></span><i class="grip"></i><i class="scr"></i></div>
+  <div class="mod-in">
+<div class="cmdbar">
+  <div class="grp" role="group" aria-label="JV-1080">
+    <span class="grp-l" aria-hidden="true">JV-1080</span>
+    <button type="button" class="btn" id="getBtn" title="Read the sound the JV-1080 is playing now"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Get</button>
+    <button type="button" class="btn" id="getUserBtn" title="Read a stored USER patch or performance from the JV-1080">Get user</button>
+    <button type="button" class="btn warnbtn" id="writeBtn" title="Store in a USER memory on the JV-1080 (replaces what is there)">Write user</button>
+    <button type="button" class="btn primary" id="sendBtn" title="Send everything to the JV-1080's temporary memory so you hear it"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20V9m0 0-4 4m4-4 4 4M5 4h14"/></svg>Send to JV</button>
+  </div>
+  <div class="grp" role="group" aria-label="File">
+    <span class="grp-l" aria-hidden="true">File</span>
+    <button type="button" class="btn" id="newBtn" title="Start from a plain sound">New</button>
+    <button type="button" class="btn" id="openBtn" title="Open a .syx or .mid file">Open</button>
+    <button type="button" class="btn" id="saveBtn" title="Save this patch or performance as a file (the LED is lit while there are unsaved changes)"><i class="led" id="ledSave"></i>Save</button>
+    <input type="file" id="fileInput" accept=".syx,.mid,.midi" hidden>
+  </div>
+  <div class="grp" role="group" aria-label="History">
+    <span class="grp-l" aria-hidden="true">Edit</span>
+    <button type="button" class="btn icon" id="undoBtn" title="Undo (Cmd+Z)" aria-label="Undo" disabled><svg class="ic" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2"/></svg></button>
+    <button type="button" class="btn icon" id="redoBtn" title="Redo (Cmd+Shift+Z)" aria-label="Redo" disabled><svg class="ic" viewBox="0 0 24 24"><path d="m15 7 5 5-5 5m5-5H9a5 5 0 0 0 0 10h2"/></svg></button>
+  </div>
+</div>
+  </div>
+  <div class="vent" aria-hidden="true"></div><div class="ear r" aria-hidden="true"><i class="scr"></i><i class="grip"></i><i class="scr"></i></div>
+</section>
+<section class="mod m-nav" aria-label="Navigation">
+  <div class="ear l" aria-hidden="true"><i class="scr"></i><span class="uno"></span><i class="grip"></i><i class="scr"></i></div>
+  <div class="mod-in">
+<div class="navbar">
+  <div class="modes seg" role="group" aria-label="Edit">
+    <button type="button" class="sw" id="modePatch" aria-pressed="true"><i class="led"></i>Patch</button>
+    <button type="button" class="sw" id="modePerf" aria-pressed="false"><i class="led"></i>Performance</button>
+  </div>
+  <div id="sectionBar"></div>
+</div>
+  </div>
+  <div class="vent" aria-hidden="true"></div><div class="ear r" aria-hidden="true"><i class="scr"></i><i class="grip"></i><i class="scr"></i></div>
+</section>
+<aside class="mod m-lib" id="library" aria-label="File list" hidden></aside>
+<div class="editor" id="editor"></div>
+<section class="mod keyunit" aria-label="Play">
+  <div class="ear l" aria-hidden="true"><i class="scr"></i><span class="uno"></span><i class="grip"></i><i class="scr"></i></div>
+  <div class="mod-in">
+<div class="playrow">
+      <div class="ctrls">
+        <label class="f">Channel <select id="kbdCh" title="MIDI channel for the keys. Patch mode: System › MIDI › Patch receive channel."></select></label>
+        <label class="f">Velocity <input id="kbdVel" type="range" min="1" max="127" value="100"><output id="kbdVelOut">100</output></label>
+        <button class="btn small" id="octDown" title="Octave down">Oct −</button>
+        <button class="btn small" id="octUp" title="Octave up">Oct +</button>
+        <button class="btn small" id="panic" title="All notes off on every channel">All notes off</button>
+      </div>
+      <div class="kbd" id="kbd" aria-label="Keyboard: click or touch keys to play the JV-1080"></div>
+    </div>
+  </div>
+  <div class="vent" aria-hidden="true"></div><div class="ear r" aria-hidden="true"><i class="scr"></i><i class="grip"></i><i class="scr"></i></div>
+</section>
+<section class="mod m-foot" aria-label="About">
+  <div class="ear l" aria-hidden="true"><i class="scr"></i><span class="uno"></span><i class="grip"></i><i class="scr"></i></div>
+  <div class="mod-in">
+<footer>Unofficial editor. Roland and JV-1080 are trademarks of Roland Corporation. Plug-in version @VERSION@, free software under the GNU GPL.</footer>
+  </div>
+  <div class="vent" aria-hidden="true"></div><div class="ear r" aria-hidden="true"><i class="scr"></i><i class="grip"></i><i class="scr"></i></div>
+</section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="dlg"></dialog>
+
+<script src="core.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
