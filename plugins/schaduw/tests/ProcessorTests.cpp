@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "PluginProcessor.h"
+#include "../../../shared/tests/BypassTest.h"
 #include "Presets.h"
 #include <iostream>
 
@@ -70,6 +71,16 @@ int main()
         for (const auto e : midi)
             heard << (e.getMessage().isNoteOn() ? "+" : "-") << e.getMessage().getNoteNumber() << " ";
         check (heard == "-76 +64 ", "bypass ends the shadow and lets your notes through");
+    }
+    for (const auto& [defaults, changing, what] : { std::tuple { true, false, "Nothing hangs when bypass goes on and off" },
+                                                    std::tuple { false, false, "nor with other settings" },
+                                                    std::tuple { false, true, "nor when the settings change while playing" } })
+    {
+        juce::String first;
+        const auto hanging = shibui::countHanging<SchaduwProcessor> (defaults, changing, first);
+        check (hanging == 0, what);
+        if (hanging > 0)
+            std::cout << "      " << hanging << " of 60, " << first << "\n";
     }
     std::cout << (failures == 0 ? "PASS" : "FAIL") << std::endl;
     return failures != 0;
