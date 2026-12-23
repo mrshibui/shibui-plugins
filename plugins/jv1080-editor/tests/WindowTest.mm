@@ -2,6 +2,8 @@
 // Usage: jv1080_editor_window_test [folder for pictures]
 //
 // Uses the controls of the real window with a script, and checks the sound in the plug-in and in a simulated JV-1080.
+#include <memory>
+#include <objc/message.h>
 #include "PluginEditor.h"
 #include "SimulatedJv.h"
 
@@ -38,6 +40,10 @@ struct Window
         editor->addToDesktop (0);
         editor->setVisible (true);
         view = find ((NSView*) editor->getPeer()->getNativeHandle());
+        // WebKit does not draw a page that nobody can see, and this window is outside the screen. Private, so for tests only.
+        const auto detection = NSSelectorFromString (@"_setWindowOcclusionDetectionEnabled:");
+        if ([view respondsToSelector: detection])
+            ((void (*) (id, SEL, BOOL)) objc_msgSend) (view, detection, NO);
     }
 
     static WKWebView* find (NSView* v)
@@ -53,25 +59,25 @@ struct Window
     // The value of a JavaScript expression, as text
     juce::String js (const juce::String& script)
     {
-        __block bool done = false;
-        __block juce::String result;
+        const auto done = std::make_shared<bool> (false);   // shared: the answer may come after the wait ended
+        const auto result = std::make_shared<juce::String>();
         [view evaluateJavaScript: [NSString stringWithUTF8String: ("String(" + script + ")").toRawUTF8()]
                completionHandler: ^(id value, NSError* e)
         {
-            result = e != nil ? "error: " + juce::String::fromUTF8 ([[e.userInfo description] UTF8String]) : juce::String::fromUTF8 ([[value description] UTF8String]);
-            done = true;
+            *result = e != nil ? "error: " + juce::String::fromUTF8 ([[e.userInfo description] UTF8String]) : juce::String::fromUTF8 ([[value description] UTF8String]);
+            *done = true;
         }];
-        waitFor (5.0, [&] { return done; });
-        if (result.startsWith ("error"))
-            std::cout << result << std::endl;
-        return result;
+        waitFor (5.0, [&] { return *done; });
+        if (result->startsWith ("error"))
+            std::cout << *result << std::endl;
+        return *result;
     }
 
     bool isReady() { return waitFor (15.0, [&] { return js ("!!window.__jvEditorTest") == "true"; }); }
 
     void picture (const juce::File& file)
     {
-        __block bool done = false;
+        const auto done = std::make_shared<bool> (false);   // shared: the answer may come after the wait ended
         [view takeSnapshotWithConfiguration: nil completionHandler: ^(NSImage* image, NSError*)
         {
             if (image != nil)
@@ -79,9 +85,9 @@ struct Window
                 NSBitmapImageRep* bitmap = [NSBitmapImageRep imageRepWithData: image.TIFFRepresentation];
                 [[bitmap representationUsingType: NSBitmapImageFileTypePNG properties: @{}] writeToFile: [NSString stringWithUTF8String: file.getFullPathName().toRawUTF8()] atomically: YES];
             }
-            done = true;
+            *done = true;
         }];
-        waitFor (5.0, [&] { return done; });
+        waitFor (5.0, [&] { return *done; });
     }
 
     std::unique_ptr<Jv1080Editor> editor;
@@ -180,7 +186,7 @@ int main (int argc, char* argv[])
     failures += check (waitFor (2.0, [&] { return js ("document.getElementById('toast').textContent") == "Sent and checked."; }), "and says so");
 
     const auto folder = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile (juce::String::fromUTF8 (argv[1])) : juce::File();
-    const auto picture = [&] (const char* name) { if (folder != juce::File()) { pause (0.5); window->picture (folder.getChildFile (name)); } };
+    const auto picture = [&] (const char* name) { if (folder != juce::File()) { js ("document.getElementById('toast').hidden = true"); pause (0.5); window->picture (folder.getChildFile (name)); } };
     click ("#tab-filter");
     picture ("filter.png");
 
@@ -188,6 +194,7 @@ int main (int argc, char* argv[])
     click ("#modePerf");
     click ("#getBtn");
     failures += check (waitFor (5.0, [&] { return samePerformance (processor.getImage(), synth.image()); }), "Get reads the performance");
+    std::cout << "        page " << js ("document.visibilityState") << ", status: " << processor.engine.getStatus().text << std::endl;
     picture ("parts.png");
     js ("[...document.querySelectorAll('table.parts button')][4].click()");
     failures += check (waitFor (5.0, [&] { return processor.engine.getSettings().part == 4 && samePatch (processor.getImage(), synth.image (4)); }), "Edit patch reads part 5");

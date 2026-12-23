@@ -53,7 +53,8 @@ send their own sound when the project opens.
 
 ## Status
 
-Tested with a simulated JV-1080, **not yet with a real one**. Keep a backup of the USER sounds you care about.
+The Audio Unit passes `auval`, and both formats pass a test host with a simulated JV-1080. **Not yet tested in Logic Pro,
+in Ableton Live or with a real JV-1080.** Keep a backup of the USER sounds you care about.
 
 ## Install
 
