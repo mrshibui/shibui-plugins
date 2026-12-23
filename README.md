@@ -6,6 +6,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | Plug-in | What it does |
 | --- | --- |
 | [MIDI Loop Guard](plugins/midi-loop-guard) | Stops doubled MIDI notes caused by MIDI loops |
+| [Kamer](plugins/kamer) | Puts a dry sound in an old room or plays it through an old loudspeaker |
 
 ## Build
 
