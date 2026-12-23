@@ -164,6 +164,7 @@ private:
     {
         std::int64_t in = never;         // when the note came in, and when it goes out
         std::int64_t out = never;
+        std::int64_t previousOut = never;   // when the note before it on this key went out
         std::int64_t last = never;       // the last message for this key, so that its messages never swap places
         std::int64_t earliestOff = never;
         std::int64_t length = 0;         // as it came in, once the note has ended
@@ -226,8 +227,13 @@ private:
             if (e.rank == 0 && (std::size_t) (e.data[0] & 0x0f) == channel && e.time > start)
             {
                 auto& other = keys[channel][e.data[1]];
-                e.time = std::max (start, other.out + 1);
-                other.last = std::min (other.last, e.time);
+                if (e.time > other.out)
+                {
+                    e.time = std::max (start, other.out + 1);
+                    other.last = std::min (other.last, e.time);
+                }
+                else   // this key is struck again in the same chord, and the Note Off is that of the note before
+                    e.time = std::max (start, other.previousOut + 1);
             }
         }
         for (auto& other : keys[channel])
@@ -237,7 +243,7 @@ private:
         start = std::max (start, key.last);
         if (! key.held)
             ++channels[channel].held;
-        key = { time, start, start, never, 0, true };
+        key = { time, start, key.out, start, never, 0, true };
 
         const auto change = s.velocity * random (beat, channel, note, s.playerSeed, 2)
                           + s.swell * breath (beat, s.breathBeats, s.sectionSeed ^ 2);
@@ -280,9 +286,10 @@ private:
             if (auto& e = queue[(std::size_t) i]; (std::size_t) (e.data[0] & 0x0f) == channel)
                 e.time = std::min (e.time, time);
 
-        // A key that is still down gets its Note Off now, if it had started to sound.
+        // A key that is still down gets its Note Off now, if it had started to sound. When it was struck twice
+        // without a Note Off, the first of the two may be the one that sounds.
         for (std::size_t note = 0; note < keys[channel].size(); ++note)
-            if (const auto& key = keys[channel][note]; key.held && key.out <= time)
+            if (const auto& key = keys[channel][note]; key.held && (key.out <= time || (key.previousOut != never && key.previousOut <= time)))
                 push (time, 0, { (std::uint8_t) (0x80 | channel), (std::uint8_t) note, 0 }, 3, out);
 
         keys[channel].fill ({});

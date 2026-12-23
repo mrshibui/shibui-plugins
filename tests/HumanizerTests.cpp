@@ -58,6 +58,33 @@ int main()
         CHECK (r.heard[0].time == 1000 + mean && r.heard[0].data[2] == 100);
         CHECK (r.heard[1].time == 9000 + mean && r.heard[1].data[2] == 30);
     }
+    { // a key struck again in a chord: its earlier Note Off never lands after the new Note On
+        for (int seed = 1; seed <= 500; ++seed)
+        {
+            Rig r;
+            r.settings.playerSeed = (std::uint64_t) seed;
+            r.settings.timingMs = 20;
+            r.send (0x90, 60, 80, 1000);
+            r.send (0x80, 60, 0, 5000);
+            r.send (0x90, 60, 90, 5100);
+            r.send (0x90, 64, 90, 5100);
+            r.send (0x80, 60, 0, 30000);
+            r.send (0x80, 64, 0, 30000);
+            r.finish();
+            const auto* off = r.find (0x80, 60);
+            const auto* again = r.find (0x90, 60, 1);
+            CHECK (off != nullptr && again != nullptr && off->time <= again->time);
+        }
+    }
+    { // struck twice without a Note Off, then bypassed before the second one starts: the first one still ends
+        Rig r;
+        r.send (0x90, 60, 80, 1000);
+        r.send (0x90, 60, 90, 1000 + 3 * mean);
+        r.humanizer->render (1002 + 3 * mean, r.sink());
+        CHECK (r.find (0x90, 60) != nullptr && r.find (0x90, 60, 1) == nullptr);
+        r.humanizer->flush (1002 + 3 * mean, r.sink());
+        CHECK (r.find (0x80, 60) != nullptr);
+    }
     { // offsets stay inside their limits, are centred, and really vary
         Rig r;
         std::int64_t sum = 0, low = mean, high = -mean;
