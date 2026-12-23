@@ -26,6 +26,41 @@ static void check (bool ok, const juce::String& what)
     failures += ok ? 0 : 1;
 }
 
+// Gives every setting in a saved project an unknown name, so that the plug-in reads settings that are not there.
+static bool removeNames (juce::MemoryBlock& state)
+{
+    auto changed = false;
+    const auto rename = [&changed] (juce::MemoryBlock& block)
+    {
+        auto* bytes = static_cast<char*> (block.getData());
+        for (std::size_t i = 0; i + 4 <= block.getSize(); ++i)
+            if (std::memcmp (bytes + i, " id=", 4) == 0)
+            {
+                bytes[i + 2] = 'x';
+                changed = true;
+            }
+    };
+
+    if (const auto xml = juce::AudioProcessor::getXmlFromBinary (state.getData(), (int) state.getSize()))
+    {
+        for (auto* part : xml->getChildIterator())   // a VST3 host keeps the project as Base64 inside XML
+        {
+            juce::MemoryBlock inner;
+            if (! inner.fromBase64Encoding (part->getAllSubText()))
+                continue;
+            rename (inner);
+            part->deleteAllChildElements();
+            part->addTextElement (inner.toBase64Encoding());
+        }
+        juce::AudioProcessor::copyXmlToBinary (*xml, state);
+    }
+    else
+    {
+        rename (state);
+    }
+    return changed;
+}
+
 static int run (const juce::String& id)
 {
     juce::AudioPluginFormatManager formats;
@@ -49,6 +84,14 @@ static int run (const juce::String& id)
         return 1;
     }
     std::cout << plugin->getPluginDescription().pluginFormatName << " " << plugin->getName() << "\n";
+
+    // Reading a setting that is not there crashes when the plug-in shares JUCE's symbols with the host.
+    juce::MemoryBlock project;
+    plugin->getStateInformation (project);
+    auto damaged = project;
+    check (removeNames (damaged), "the saved project holds settings");
+    plugin->setStateInformation (damaged.getData(), (int) damaged.getSize());
+    plugin->setStateInformation (project.getData(), (int) project.getSize());
 
     Transport transport;
     plugin->setPlayHead (&transport);
@@ -189,6 +232,29 @@ static int run (const juce::String& id)
         reopened->releaseResources();
     }
     check (allBack && compared >= 120, "a reopened project has every setting back (" + juce::String (compared) + " values)");
+
+    // Many copies at once, closed again while still prepared, as when a host quits. A crash here ends the test.
+    auto allLoaded = true;
+    for (int round = 0; round < 5; ++round)
+    {
+        juce::OwnedArray<juce::AudioPluginInstance> copies;
+        for (int i = 0; i < 12; ++i)
+        {
+            auto copy = formats.createPluginInstance (*found[0], 48000.0, 512, error);
+            if (copy == nullptr)
+            {
+                allLoaded = false;
+                continue;
+            }
+            copy->prepareToPlay (48000.0, 512);
+            juce::AudioBuffer<float> audio (2, 512);
+            audio.clear();
+            juce::MidiBuffer midi;
+            copy->processBlock (audio, midi);
+            copies.add (std::move (copy));
+        }
+    }
+    check (allLoaded, "five times twelve copies open and close");
 
     plugin->releaseResources();
     plugin->setPlayHead (nullptr);
