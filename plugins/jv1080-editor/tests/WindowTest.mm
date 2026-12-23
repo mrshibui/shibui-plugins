@@ -108,6 +108,7 @@ int main (int argc, char* argv[])
     auto window = std::make_unique<Window> (processor);
     if (! window->isReady())
         return check (false, "the page loads");
+    failures += check (window->editor->getWidth() == 1200 && window->editor->getHeight() == 800, "the window opens at its own size");
     const auto js = [&] (const juce::String& s) { return window->js (s); };
     const auto click = [&] (const juce::String& selector) { js ("document.querySelector('" + selector + "').click()"); };
     const auto pageImage = [&]
@@ -203,11 +204,13 @@ int main (int argc, char* argv[])
     failures += check (waitFor (2.0, [&] { const auto i = synth.image (4); return std::string (i.begin(), i.begin() + 9) == "From file"; }), "a file opens and is sent to part 5");
     pause (0.8);
     const auto shown = processor.getImage();
+    window->editor->setSize (1300, 700);
     window.reset();
     pause (0.3);
     failures += check (listener.begins == listener.ends, "no control stays held");
     const auto count = synth.count();
     window = std::make_unique<Window> (processor);
+    failures += check (window->editor->getWidth() == 1300 && window->editor->getHeight() == 700, "and the window has the size it had");
     failures += check (window->isReady() && js ("(window.__jvEditorTest.lib() || []).length") == "1", "the file list is still there");
     failures += check (js ("document.getElementById('lcdWhere').textContent") == "PART 5 PATCH", "and still part 5");
     failures += check (processor.getImage() == shown && pageImage() == hex (shown) && synth.count() == count, "and nothing changed or was sent");

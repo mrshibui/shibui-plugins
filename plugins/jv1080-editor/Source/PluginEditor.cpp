@@ -100,9 +100,9 @@ Jv1080Editor::Jv1080Editor (Jv1080Processor& p) : AudioProcessorEditor (p), plug
     setOpaque (true);
     page = std::make_unique<Page> (makeOptions());
     addAndMakeVisible (*page);
+    const auto size = plugin.windowSize;   // first: setting the limits resizes the window, and resized() stores that
     setResizable (true, true);
     setResizeLimits (700, 420, 4000, 3000);
-    const auto size = plugin.windowSize;
     setSize (size.x, size.y);
     page->goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
     startTimerHz (30);
