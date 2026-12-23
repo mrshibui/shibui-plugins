@@ -74,13 +74,16 @@ static int run (const juce::StringArray& args)
         std::cout << what << ": " << heard << (heard == expected ? "" : "   EXPECTED: " + expected) << "\n";
         ok = ok && heard == expected;
     };
-    // Legato, legato, spiccato, pizzicato and long, with 150 + 5 ms of delay.
-    expect ("Look ahead", play (*plugin), "k0 60 62 k4 64 k6 65 k1 60 64 after 7440 samples");
+    // Legato, legato, spiccato, pizzicato and long, with 150 + 5 ms of delay. JUCE's Audio Unit host drops the sample
+    // position of outgoing MIDI, so there the delay is rounded down to a block.
+    const auto isAudioUnit = plugin->getPluginDescription().pluginFormatName == "AudioUnit";
+    const juce::String delay (isAudioUnit ? " after 7168 samples" : " after 7440 samples");
+    expect ("Look ahead", play (*plugin), "k0 60 62 k4 64 k6 65 k1 60 64" + delay);
 
     for (auto* parameter : plugin->getParameters())
         if (parameter->getName (64) == "Lines start with legato")
             parameter->setValueNotifyingHost (0.0f);
-    const juce::String changed ("k1 60 k0 62 k4 64 k6 65 k1 60 64 after 7440 samples");
+    const auto changed = "k1 60 k0 62 k4 64 k6 65 k1 60 64" + delay;
     expect ("Lines start with long", play (*plugin), changed);
 
     juce::MemoryBlock state;
