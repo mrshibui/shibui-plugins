@@ -6,6 +6,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | Plug-in | What it does |
 | --- | --- |
 | [MIDI Loop Guard](plugins/midi-loop-guard) | Stops doubled MIDI notes caused by MIDI loops |
+| [Partituur](plugins/partituur) | Writes what you play as sheet music for MuseScore, Dorico and others |
 
 ## Build
 
