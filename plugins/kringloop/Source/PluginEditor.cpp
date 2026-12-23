@@ -203,7 +203,7 @@ void KringloopEditor::paint (juce::Graphics& g)
     g.setColour (display.playing ? ui::lcd : ui::muted);
     const auto beat = juce::jmax (0.0, display.beat);
     g.drawText (display.playing ? "bar " + juce::String ((int) (beat / beatsPerBar) + 1) + "." + juce::String ((int) std::fmod (beat, (double) beatsPerBar) + 1)
-                                : juce::String ("press play in your DAW"),
+                                : juce::String (JucePlugin_IsMidiEffect ? "press play, needs instrument" : "press play in your DAW"),
                 header.withTrimmedLeft (22), juce::Justification::centredLeft);
 
     g.setFont (look.monoFont (9.5f, 0.12f));

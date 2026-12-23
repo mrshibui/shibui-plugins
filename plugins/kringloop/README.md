@@ -26,6 +26,9 @@ project has another time signature.
 
 ## In Logic Pro
 
+Load an instrument on the track first. Logic does not run MIDI FX on a track without one, so Kringloop stays silent and
+its counter does not move.
+
 **One instrument, such as a drum kit:** click the **MIDI FX** slot of a software instrument track and choose
 Audio Units > Shibui > Kringloop. Give each ring its own note.
 
