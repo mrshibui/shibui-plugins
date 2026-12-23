@@ -6,6 +6,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | Plug-in | What it does |
 | --- | --- |
 | [MIDI Loop Guard](plugins/midi-loop-guard) | Stops doubled MIDI notes caused by MIDI loops |
+| [Adem](plugins/adem) | Draws swelling dynamics (CC 1 and CC 11) under your notes |
 
 ## Build
 
