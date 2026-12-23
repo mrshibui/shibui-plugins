@@ -187,11 +187,9 @@ static int testAudioUnit()
     unit.AUAudioUnit.fullState = full;
     failures += check (waitFor (15.0, [&] { return plays (synth, currentSound); }), "current sound sent from the separate process");
 
-    std::cout << "debug count " << unit.AUAudioUnit.parameterTree.allParameters.count << std::endl;
     for (AUParameter* p in unit.AUAudioUnit.parameterTree.allParameters)
         if ([p.displayName isEqualToString: @"Find"])
-            p.value = 7;
-            std::cout << "debug " << p.address << " max " << p.maxValue << " value " << p.value << " writable " << !!(p.flags & kAudioUnitParameterFlag_IsWritable) << std::endl;
+            p.value = p.maxValue * 7.0f / 64.0f;   // an Audio Unit made with JUCE has this one from 0 to 1
     failures += check (waitFor (5.0, [&] { return plays (synth, keptSound); }), "automation of Find sends find 7");
     failures += check (synth.unexpected() == 0, "nothing but control changes, and never the volume");
     return failures;
