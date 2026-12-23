@@ -36,6 +36,7 @@ static Breather::Settings defaults()
 
 static std::vector<Message> play (const std::vector<Message>& events, std::int64_t length, const Breather::Settings& s, int block = 512)
 {
+    auto settings = s;           // an arc starts at the first sample, and the song keeps playing
     const auto breather = std::make_unique<Breather>();
     breather->reset();
     std::vector<Message> sent;
@@ -45,12 +46,15 @@ static std::vector<Message> play (const std::vector<Message>& events, std::int64
     {
         const auto end = std::min (length, t + block);
         breather->setTempo (120.0, 48000.0);
+        settings.following.beat = (double) t / beat;
+        settings.following.blockTime = t;
+        settings.following.beatsPerSample = 1.0 / beat;
         for (; next < events.size() && events[next].time < end; ++next)
         {
             const std::uint8_t data[] { (std::uint8_t) events[next].status, (std::uint8_t) events[next].a, (std::uint8_t) events[next].b };
-            breather->process (data, 3, events[next].time, s, out);
+            breather->process (data, 3, events[next].time, settings, out);
         }
-        breather->advance (end - 1, s, out);
+        breather->advance (end - 1, settings, out);
     }
     return sent;
 }
@@ -172,6 +176,37 @@ int main()
         check (valueAt (panic, 4 * beat, 1) == 30, "All Notes Off ends the phrase");
     }
 
+    {
+        // The arc of Dirigent.
+        const auto make = [] (std::vector<conductor::Point> points)
+        {
+            conductor::Arc arc;
+            arc.set (points.data(), (int) points.size());
+            return arc;
+        };
+        const auto follow = [&s] (const conductor::Arc& arc, double amount = 1.0) { auto f = s; f.following.arc = &arc; f.following.amount = amount; return f; };
+        const std::vector<Message> note { on (0, 60), off (4 * beat, 60) };
+        const auto calm = make ({ { 0, 0 } }), full = make ({ { 0, 1 } }), rise = make ({ { 0, 0 }, { 32, 1 } });
+        const conductor::Arc none;
+        const auto plain = play (note, 6 * beat, s);
+        check (play (note, 6 * beat, follow (none)) == plain && play (note, 6 * beat, follow (calm, 0.0)) == plain, "Without an arc, or with ARC 0, nothing changes");
+        const auto quiet = play (note, 6 * beat, follow (calm)), loud = play (note, 6 * beat, follow (full));
+        check (valueAt (quiet, 2 * beat, 1) == 30 && isNear (valueAt (loud, 2 * beat, 1), 100), "Calm keeps a swell low, a climax lets it reach its top");
+        check (isNear (valueAt (loud, 100, 1), 65) && isNear (valueAt (loud, 4 * beat - 1, 1), 65), "and it starts and ends higher there");
+        check (isNear (valueAt (play (note, 6 * beat, follow (calm, 0.5)), 2 * beat, 1), 65), "ARC 50 does half");
+
+        std::vector<Message> song;
+        for (int i = 0; i < 8; ++i) { song.push_back (on (4 * i * beat, 60 + i)); song.push_back (off (4 * (i + 1) * beat, 60 + i)); }
+        const auto sent = play (song, 34 * beat, follow (rise));
+        auto grows = true;
+        for (int i = 1; i < 8; ++i) grows = grows && valueAt (sent, (4 * i + 2) * beat, 1) > valueAt (sent, (4 * i - 2) * beat, 1);
+        check (grows && valueAt (sent, 2 * beat, 1) < 40 && valueAt (sent, 30 * beat, 1) > 90 && largestStep (sent, 1) <= 3, "Eight long notes grow together with the arc");
+
+        const auto drop = make ({ { 0, 1 }, { 2, 1 }, { 2.01f, 0 }, { 40, 0 } });
+        const auto dropped = play (note, 6 * beat, follow (drop));
+        check (valueAt (dropped, 2 * beat + beat, 1) == 30 && largestStep (dropped, 1) <= 6, "A sudden drop in the arc is quick, but not a jump");
+    }
+
     // Random music with random settings: the result does not depend on the block size, everything that came in goes out
     // in order, and the values stay inside 0 to 127.
     auto wrong = 0;
@@ -186,6 +221,12 @@ int main()
         r.fade = 0.25 * pick (33);
         r.everyNote = pick (2);
         r.repeat = pick (2);
+        conductor::Arc arc;
+        std::vector<conductor::Point> points;
+        for (int i = 0; i < 20; ++i) points.push_back ({ (float) (i * 8 + pick (8)), (float) pick (101) * 0.01f });
+        arc.set (points.data(), (int) points.size());
+        r.following.arc = pick (2) ? &arc : nullptr;
+        r.following.amount = pick (101) * 0.01;
         for (auto& range : r.ranges) range = { pick (4) != 0, pick (128), pick (128) };
 
         std::vector<Message> events;

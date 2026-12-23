@@ -11,6 +11,7 @@
 #include <bitset>
 #include <cmath>
 #include <cstdint>
+#include "Arc.h"
 
 class Breather
 {
@@ -36,6 +37,7 @@ public:
         bool repeat = false;         // a note that is longer than the swell swells again
         int keyswitchesBelow = 0;    // notes under this number do not start anything
         std::array<Range, numControllers> ranges;
+        conductor::Following following;   // the arc of Dirigent, if there is one
     };
 
     void reset() noexcept { channels.fill ({}); now = tempoTime = 0; beat = tempoBeat = 0.0; }
@@ -124,7 +126,10 @@ public:
             moveTo (tick);
             for (std::size_t i = 0; i < channels.size(); ++i)
                 if (channels[i].awake)
+                {
+                    followArc (channels[i], tick, s, maxArcStep);
                     send (i, tick, s, false, out);
+                }
         }
         moveTo (time);
     }
@@ -141,6 +146,15 @@ public:
         if (x < peak)
             return ease (x / peak);
         return peak >= 1.0 ? 1.0 : 1.0 - ease ((x - peak) / (1.0 - peak));
+    }
+
+    // The arc never goes outside the range of a controller. In a calm place a swell stays low, and at a climax it
+    // starts higher, so it does not fall back all the way.
+    static double conduct (double level, double tension, double amount) noexcept
+    {
+        const auto top = 1.0 - amount * (1.0 - tension);
+        const auto bottom = 0.5 * amount * tension;
+        return bottom + (top - bottom) * level;
     }
 
     // For the display: what one channel is doing now.
@@ -165,6 +179,7 @@ private:
     static constexpr double connectedBeats = 0.25;   // notes with a shorter rest between them are one phrase
     static constexpr double completeFrom = 0.85;     // from here on a new note may start the next swell
     static constexpr double chordSeconds = 0.05;     // notes this close together are one chord
+    static constexpr double maxArcStep = 0.04;       // per 10 ms, so a jump in the song or the arc takes 1/4 second
 
     struct Line
     {
@@ -183,6 +198,7 @@ private:
         double end = -1.0e9;         // beat on which the last phrase ended
         double blendStart = 0.0, blendLength = 1.0;
         std::int64_t phraseTime = 0, chordTime = 0;
+        double tension = 1.0, arcAmount = 0.0;   // without an arc the amount is 0, and everything is as it was
         std::array<Line, numControllers> lines;
     };
 
@@ -203,8 +219,16 @@ private:
     {
         const auto& range = s.ranges[line];
         const auto top = 1.0 - s.velocity * (1.0 - c.velocity / 127.0);
-        const auto level = c.sounding ? top * shape (beat - c.start, s) : 0.0;
+        const auto level = c.sounding ? conduct (top * shape (beat - c.start, s), c.tension, c.arcAmount) : 0.0;
         return range.low + (range.high - range.low) * level;
+    }
+
+    static void followArc (Channel& c, std::int64_t time, const Settings& s, double maxStep) noexcept
+    {
+        const auto move = [maxStep] (double from, double to) { return from + std::clamp (to - from, -maxStep, maxStep); };
+        c.arcAmount = move (c.arcAmount, s.following.isActive() ? s.following.amount : 0.0);
+        if (s.following.isActive())
+            c.tension = move (c.tension, s.following.tensionAt (time));
     }
 
     double value (const Channel& c, std::size_t line, const Settings& s) const noexcept
@@ -256,6 +280,7 @@ private:
                 if (isNewPhrase)
                 {
                     c.phraseTime = time;
+                    followArc (c, time, s, 1.0);
                     for (auto& line : c.lines) line.taken = false;
                 }
             });

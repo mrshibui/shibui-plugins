@@ -28,6 +28,8 @@ Choose a shape to start from. The buttons only set the controls. The values are 
 | Every note | *On*: each note starts a new swell. *Off*: short notes share one |
 | Repeat | *On*: a note longer than the swell swells again. *Off*: it stays soft |
 | CC 1, CC 11 | Which controllers are sent |
+| Dirigent | Follows the arc of the Dirigent plug-in with this letter. *Off*: plays by itself |
+| Arc | How much that arc does here. 0% is nothing |
 
 ## Good to know
 
@@ -40,6 +42,12 @@ Choose a shape to start from. The buttons only set the controls. The values are 
 - Every MIDI channel breathes on its own.
 - Notes pass unchanged and nothing is delayed, so no track delay is needed.
 - Short articulations such as spiccato usually follow velocity. Adem is meant for the long ones.
+
+## Together with Dirigent
+
+[Dirigent](https://github.com/mrshibui/shibui-plugins) holds one arc of tension for the whole song. Where it is low,
+swells stay near your low values. At a climax they reach the top and start from higher. Everything stays between your
+low and high. The window shows *live* when Dirigent is there, and *saved* when it goes on with the last arc it saw.
 
 ## Together with Divisi and Orchestral Humanizer
 

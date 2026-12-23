@@ -14,6 +14,7 @@ juce::AudioProcessor::BusesProperties AdemProcessor::makeBuses()
 AdemProcessor::AdemProcessor()
     : AudioProcessor (makeBuses()),
       parameters (*this, nullptr, "Adem", createLayout()),
+      follower (parameters),
       length (parameters.getRawParameterValue ("length")),
       peak (parameters.getRawParameterValue ("peak")),
       velocity (parameters.getRawParameterValue ("velocity")),
@@ -59,6 +60,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout AdemProcessor::createLayout(
     addSwitch ("cc11",      "CC 11",      true);
     addSwitch ("everyNote", "Every note", start.everyNote);
     addSwitch ("repeat",    "Repeat",     start.repeat);
+    conductor::Follower::addParameters (layout);
     return layout;
 }
 
@@ -67,6 +69,7 @@ void AdemProcessor::prepareToPlay (double, int)
     breather.reset();
     clock = 0;
     result.ensureSize (16384);
+    follower.update();
 }
 
 bool AdemProcessor::isBusesLayoutSupported (const BusesLayout& layout) const
@@ -97,14 +100,6 @@ Breather::Settings AdemProcessor::readSettings() const
     return s;
 }
 
-double AdemProcessor::findTempo() const
-{
-    if (auto* head = getPlayHead())
-        if (const auto position = head->getPosition())
-            return juce::jlimit (10.0, 1000.0, position->getBpm().orFallback (120.0));
-    return 120.0;
-}
-
 void AdemProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();   // only the VST3 has an audio output, and it is silent
@@ -115,8 +110,12 @@ void AdemProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuf
         clock = 0;
     }
 
-    const auto settings = readSettings();
-    breather.setTempo (findTempo(), settings.sampleRate);
+    auto settings = readSettings();
+    const auto* head = getPlayHead();
+    const auto position = head != nullptr ? head->getPosition() : juce::Optional<juce::AudioPlayHead::PositionInfo>();
+    const auto tempo = position.hasValue() ? juce::jlimit (10.0, 1000.0, position->getBpm().orFallback (120.0)) : 120.0;
+    breather.setTempo (tempo, settings.sampleRate);
+    settings.following = follower.getFollowing (position, tempo / (60.0 * settings.sampleRate), clock);
 
     result.clear();
     const auto out = [this] (const std::uint8_t* data, int size, std::int64_t time)
@@ -175,7 +174,9 @@ bool AdemProcessor::matchesPreset (const ShapePreset& preset) const
 
 void AdemProcessor::getStateInformation (juce::MemoryBlock& destination)
 {
-    if (const auto xml = parameters.copyState().createXml())
+    const auto state = parameters.copyState();
+    follower.save (state);
+    if (const auto xml = state.createXml())
         copyXmlToBinary (*xml, destination);
 }
 
@@ -183,7 +184,11 @@ void AdemProcessor::setStateInformation (const void* data, int size)
 {
     if (const auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (parameters.state.getType()))
-            parameters.replaceState (juce::ValueTree::fromXml (*xml));
+        {
+            const auto state = juce::ValueTree::fromXml (*xml);
+            parameters.replaceState (state.createCopy());
+            follower.load (state);
+        }
 }
 
 juce::AudioProcessorEditor* AdemProcessor::createEditor() { return new AdemEditor (*this); }

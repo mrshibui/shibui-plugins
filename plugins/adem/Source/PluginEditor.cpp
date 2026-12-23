@@ -16,6 +16,8 @@ AdemEditor::AdemEditor (AdemProcessor& p)
           { "cc1High",     "CC 1 HIGH",         "",       "Dynamics at the top of a swell.", {}, {} },
           { "cc11Low",     "CC 11 LOW",         "",       "Expression at the start and end of a swell.", {}, {} },
           { "cc11High",    "CC 11 HIGH",        "",       "Expression at the top of a swell.", {}, {} },
+          { "conductor",   "DIRIGENT",          "",       "Follows the arc of the Dirigent plug-in with this letter.", {}, {} },
+          { "arc",         "ARC",               " %",     "How much the arc of Dirigent does here.", {}, {} },
           { "keyswitches", "KEYSWITCHES BELOW", "",       "Notes under this key never start a swell.", {}, {} },
       }},
       switches {{
@@ -55,7 +57,7 @@ AdemEditor::AdemEditor (AdemProcessor& p)
         addAndMakeVisible (presets[i]);
     }
 
-    setSize (640, 520);
+    setSize (640, 574);
     startTimerHz (30);
 }
 
@@ -124,11 +126,12 @@ void AdemEditor::paint (juce::Graphics& g)
         g.drawText (control.caption, caption, juce::Justification::centredLeft);
         g.setFont (look.monoFont (14.0f));
         g.setColour (ui::orange);
-        g.drawText (parameter->getCurrentValueAsText() + control.unit, caption, juce::Justification::centredRight);
+        const auto isConductor = juce::StringRef (control.id) == juce::StringRef ("conductor");
+        g.drawText (isConductor ? ademProcessor.follower.getStatusText() : parameter->getCurrentValueAsText() + control.unit, caption, juce::Justification::centredRight);
     }
 }
 
-// One swell of a note at full velocity, with the values that go out now.
+// One swell of a note at full velocity in this place of the song, with the values that go out now.
 void AdemEditor::drawSwell (juce::Graphics& g, juce::Rectangle<int> area)
 {
     const auto settings = ademProcessor.readSettings();
@@ -151,6 +154,7 @@ void AdemEditor::drawSwell (juce::Graphics& g, juce::Rectangle<int> area)
         g.fillRect (now, field.getY(), 1.0f, field.getHeight());
     }
 
+    const auto tension = (double) ademProcessor.follower.getTension(), amount = (double) ademProcessor.follower.getAmount();
     static constexpr const char* names[] { "CC 1", "CC 11" };
     for (std::size_t i = 0; i < lineColours.size(); ++i)
     {
@@ -164,7 +168,8 @@ void AdemEditor::drawSwell (juce::Graphics& g, juce::Rectangle<int> area)
         {
             // Just before the end, because a swell that repeats begins again there.
             const auto place = juce::jmin (0.9999, (double) step / steps);
-            const auto y = yOf (range.low + (range.high - range.low) * Breather::shape (place * settings.length, settings));
+            const auto swell = Breather::shape (place * settings.length, settings);
+            const auto y = yOf (range.low + (range.high - range.low) * (tension < 0.0 ? swell : Breather::conduct (swell, tension, amount)));
             const auto x = field.getX() + (float) step / (float) steps * field.getWidth();
             if (step == 0) path.startNewSubPath (x, y); else path.lineTo (x, y);
         }
@@ -198,6 +203,7 @@ void AdemEditor::timerCallback()
 {
     const auto before = noteLight;
     noteLight = ademProcessor.shown.sounding.load() ? 1.0f : juce::jmax (0.0f, noteLight - 0.12f);
-    if (noteLight > 0.0f || before > 0.0f)
+    const auto arcBefore = std::exchange (arcShown, std::pair (ademProcessor.follower.getStatus(), ademProcessor.follower.getTension()));
+    if (noteLight > 0.0f || before > 0.0f || arcBefore != arcShown)
         repaint();
 }

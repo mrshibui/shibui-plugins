@@ -24,6 +24,7 @@ if(APPLE)
         IS_MIDI_EFFECT TRUE
         IS_SYNTH       FALSE)
     shibui_configure_plugin(AdemAU SOURCES ${ADEM_SOURCES})
+    target_link_libraries(AdemAU PRIVATE shibui_conductor)
 endif()
 
 juce_add_plugin(AdemVST3 ${ADEM_COMMON}
@@ -33,9 +34,11 @@ juce_add_plugin(AdemVST3 ${ADEM_COMMON}
     IS_SYNTH        TRUE
     VST3_CATEGORIES Instrument Tools)
 shibui_configure_plugin(AdemVST3 SOURCES ${ADEM_SOURCES})
+target_link_libraries(AdemVST3 PRIVATE shibui_conductor)
 
 add_executable(adem_tests tests/EngineTests.cpp)
 target_include_directories(adem_tests PRIVATE Source)
+target_link_libraries(adem_tests PRIVATE shibui_conductor)
 add_test(NAME adem COMMAND adem_tests)
 
 # Loads the finished plug-ins the way a host does and plays notes through them.
@@ -54,4 +57,5 @@ target_compile_definitions(adem_processor_tests PRIVATE
     JucePlugin_Name="Adem" JucePlugin_IsMidiEffect=0)
 target_include_directories(adem_processor_tests PRIVATE Source)
 shibui_configure_plugin(adem_processor_tests SOURCES ${ADEM_SOURCES} tests/ProcessorTests.cpp)
+target_link_libraries(adem_processor_tests PRIVATE shibui_conductor)
 add_test(NAME adem_processor COMMAND adem_processor_tests)

@@ -3,6 +3,7 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Breather.h"
+#include "Follower.h"
 
 // Starting points. They set the shape of the swell and leave the ranges of the controllers alone.
 struct ShapePreset
@@ -66,11 +67,11 @@ public:
     } shown;
 
     juce::AudioProcessorValueTreeState parameters;
+    conductor::Follower follower;
 
 private:
     static BusesProperties makeBuses();
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
-    double findTempo() const;
 
     Breather breather;
     juce::MidiBuffer result;

@@ -42,12 +42,13 @@ private:
     shibui::LookAndFeel look;
     juce::TooltipWindow tooltips { this };
 
-    std::array<Control, 9> controls;
+    std::array<Control, 11> controls;
     std::array<Switch, 4> switches;
     std::array<juce::TextButton, shapePresets.size()> presets;
 
     juce::Rectangle<int> display;
     float noteLight;
+    std::pair<conductor::Follower::Status, float> arcShown { conductor::Follower::Status::off, -1.0f };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AdemEditor)
 };
