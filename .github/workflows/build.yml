@@ -31,6 +31,9 @@ jobs:
           auval -v aumi LpGd Shbu
           build/plugins/midi-loop-guard/loop_guard_host_test_artefacts/Release/loop_guard_host_test \
             "AudioUnit:MidiEffects/aumi,LpGd,Shbu"
+          auval -v aufx Rmpl Shbu
+          build/plugins/ruimteplan/ruimteplan_host_test_artefacts/Release/ruimteplan_host_test \
+            "AudioUnit:Effects/aufx,Rmpl,Shbu"
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7
