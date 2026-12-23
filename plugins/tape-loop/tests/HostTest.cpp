@@ -153,6 +153,14 @@ static int run (const juce::String& id)
     check (four[8] > -20.0, "back after 4 seconds at 120 BPM: " + juce::String (four[8], 1) + " dB");
     transport.playing = false;
     check (play (0.0, 3.0)[5] < -150.0, "Stop wipes the tape");
+    // An instrument that sounds on for 3 seconds after Stop, in a host that goes on processing.
+    set ("Hiss", 0.25f);
+    transport.playing = true;
+    play (2.0, 2.0);
+    transport.playing = false;
+    const auto stopped = play (3.0, 12.0);
+    check (*std::max_element (stopped.begin() + 5, stopped.end()) < -150.0, "no hiss after Stop while an instrument rings out");
+    set ("Hiss", 0.0f);
     transport.playing = true;
     transport.bpm = 60.0;
     transport.numerator = 3;

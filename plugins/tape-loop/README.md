@@ -30,7 +30,9 @@ The right-hand column is the wear. It is added again on every pass:
 With all five at zero, every repeat is an exact copy, only softer.
 
 **Erase tape** wipes the loop. Stopping your DAW does the same, with a fade-out of 2 seconds, so that a new start does
-not begin with old sound. The plug-in adds no latency.
+not begin with old sound. An instrument that rings on after Stop does not start the tape again. You can play along while
+the DAW stands still: the tape records again once the input has been quiet for a second, and its hiss then stops at
+**Ends after**. The plug-in adds no latency.
 
 ## In Logic Pro
 

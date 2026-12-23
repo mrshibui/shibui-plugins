@@ -298,6 +298,67 @@ static void testEnding()
         CHECK (rms (out, 0.01, 0.99) == 0.0);
         CHECK (rms (out, 1.11, 1.99) < 1.0e-6);
     }
+    { // A host that goes on processing after Stop, with an instrument that rings out: the tape stays empty
+        auto s = clean (1.0, 60.0);
+        s.hiss = 0.25;
+        // sounds at full level up to Stop, then dies away: 60 dB in the given time
+        const auto ringing = [] (double release, double total)
+        {
+            auto x = silence (total);
+            for (std::size_t i = 0; i < x.size(); ++i)
+                x[i] = (float) (0.25 * std::pow (10.0, -3.0 * (double) i / rate / release) * std::sin (2.0 * pi * 440.0 * (double) i / rate));
+            return x;
+        };
+        for (const auto release : { 0.5, 3.0, 8.0 })
+            for (const auto prepareAgain : { false, true })   // some hosts prepare the plug-in again at Stop
+            {
+                TapeEngine engine;
+                engine.prepare (rate);
+                s.playing = true;
+                const auto in = tone (440.0, 3.0, 3.0);
+                run (engine, { in, in }, s);
+                s.playing = false;
+                if (prepareAgain)
+                    engine.prepare (rate);
+                const auto tail = ringing (release, 20.0);
+                CHECK (peak (run (engine, { tail, tail }, s).left, 2.01) == 0.0);
+                s.playing = true;   // and nothing of the ringing comes back at the next start
+                CHECK (peak (run (engine, { silence (3.0), silence (3.0) }, s).left) == 0.0);
+            }
+
+        // the same with echoes, Erase during the ringing, and soft noise from an open input
+        TapeEngine engine;
+        engine.prepare (rate);
+        s.playing = true;
+        const auto in = tone (440.0, 1.0, 1.0);
+        run (engine, { in, in }, s);
+        s.playing = false;
+        auto echoes = silence (20.0);
+        for (std::size_t i = 0; i < echoes.size(); ++i)
+            echoes[i] = i % 36000 < 9600 ? (float) (0.2 * std::pow (0.7, (double) (i / 36000)) * std::sin (2.0 * pi * 440.0 * (double) i / rate))
+                                         : (float) (0.0005 * std::sin ((double) i * 1.7));
+        run (engine, { Signal (echoes.begin(), echoes.begin() + 24000), Signal (echoes.begin(), echoes.begin() + 24000) }, s);
+        engine.requestErase();
+        const Signal rest (echoes.begin() + 24000, echoes.end());
+        CHECK (peak (run (engine, { rest, rest }, s).left, 0.02) == 0.0);
+
+        // playing along without the transport still works once it has been quiet
+        const auto note = tone (440.0, 0.5, 3.0);
+        const auto out = run (engine, { note, note }, s).left;
+        CHECK (rms (out, 1.1, 1.4) > 0.05);
+
+        // Start while the old sound still rings: records at once
+        s.hiss = 0.0;
+        s.playing = true;
+        run (engine, { in, in }, s);
+        s.playing = false;
+        const auto tail = ringing (8.0, 3.0);
+        run (engine, { tail, tail }, s);
+        s.playing = true;
+        const auto again = run (engine, { note, note }, s).left;
+        CHECK (rms (again, 0.0, 0.99) == 0.0);
+        CHECK (rms (again, 1.1, 1.4) > 0.05);
+    }
     { // Erase; and on a bare tape it does not start the hiss
         auto s = clean (1.0, 60.0);
         TapeEngine engine;

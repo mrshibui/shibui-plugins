@@ -35,6 +35,8 @@ public:
 
     static constexpr double minLoopSeconds = 0.2, maxLoopSeconds = 60.0;
     static constexpr double soundThreshold = 1.0e-4;   // -80 dB, what counts as input
+    static constexpr double stoppedThreshold = 1.0e-3; // -60 dB, the same while the host stands still
+    static constexpr double quietSeconds = 1.0;        // after Stop, the input has to be quiet this long first
     static constexpr double stopFadeSeconds = 2.0;
     static constexpr int numCells = 180;               // the display divides the tape in this many parts
 
@@ -54,6 +56,8 @@ public:
         drift = {};
         crossfade = 1.0;
         fresh = 0;
+        ringing = ringing || wasPlaying;   // a host may prepare again at Stop, while an instrument still sounds
+        ringingQuiet = 0;
         cutting = stopping = wasPlaying = false;
         eraseTape (0);
 
@@ -89,14 +93,14 @@ public:
                 in[(std::size_t) c] = std::isfinite (x) ? (double) x : 0.0;   // one bad sample must not stay on the tape
                 loudest = std::max (loudest, std::abs (in[(std::size_t) c]));
             }
-            const auto alive = nextLife (loudest > soundThreshold);
+            const auto alive = nextLife (isNewSound (loudest));
 
             const auto wobbling = nextWobble();
             const auto fade = nextCrossfade();
             const auto dullNow = dull.next(), dullMixNow = dullMix.next(), repeatNow = cutting ? 0.0 : feedback.next();
             const auto driveMixNow = driveMix.next(), driveGainNow = driveGain.next(), ceiling = 1.0 / driveGainNow;
             const auto makeup = std::sqrt (driveGainNow);
-            const auto recordNow = recording.next() * (stopping ? alive : 1.0);
+            const auto recordNow = recording.next() * (stopping ? alive : ringing ? 0.0 : 1.0);
             const auto dryNow = dry.next(), wetNow = wet.next() * alive * alive;
             const auto hissNow = hiss.next() * hissOn.next();
 
@@ -275,8 +279,26 @@ private:
         if (playing && ! wasPlaying && stopping)
             startCut();
         if (! playing && wasPlaying)
-            stopping = true;
+        {
+            stopping = ringing = true;
+            ringingQuiet = 0;
+        }
+        if (playing)
+            ringing = false;
         wasPlaying = playing;
+    }
+
+    // Many hosts go on processing after Stop. What still rings out then is not new sound: it must not start the
+    // tape and its hiss again. After a second of quiet, playing along without the transport works as usual.
+    bool isNewSound (double level) noexcept
+    {
+        const auto sound = level > (wasPlaying ? soundThreshold : stoppedThreshold);
+        if (! ringing)
+            return sound;
+        ringingQuiet = sound ? 0 : ringingQuiet + 1;
+        if (ringingQuiet >= (std::int64_t) (quietSeconds * sampleRate))
+            ringing = false;
+        return false;
     }
 
     double nextLife (bool sound) noexcept
@@ -445,7 +467,8 @@ private:
     bool snap = true, running = false, cutting = false, stopping = false, wasPlaying = false, freshSound = false;
     std::atomic<bool> eraseRequested { false };
     double life = 0.0, fadeStep = 0.0;
-    std::int64_t quiet = 0, fadeStart = 0;
+    bool ringing = false;   // since Stop, the input has not been quiet yet
+    std::int64_t quiet = 0, fadeStart = 0, ringingQuiet = 0;
 
     Smoothed dull, dullMix, feedback, driveMix, driveGain, recording, dry, wet, hiss, wobble, dropouts, hissOn;
     double rumbleCoefficient = 0.0, hissLow = 0.0, hissHigh = 0.0, flutterCoefficient = 0.0;
