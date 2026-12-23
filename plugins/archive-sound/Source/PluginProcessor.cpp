@@ -66,7 +66,8 @@ void ArchiveSoundProcessor::prepareToPlay (double sampleRate, int)
     // A seed of its own, so that two copies of the plug-in do not play the same crackle.
     engine.prepare (sampleRate, (std::uint32_t) juce::Random::getSystemRandom().nextInt());
     setLatencySamples (engine.latencySamples());
-    samplesSinceSound = std::numeric_limits<int>::max() / 2;
+    samplesSinceSound = 0;
+    heardSound = wasPlaying = false;
 }
 
 bool ArchiveSoundProcessor::isBusesLayoutSupported (const BusesLayout& layout) const
@@ -95,21 +96,29 @@ ArchiveEngine::Settings ArchiveSoundProcessor::currentSettings() const
 }
 
 // Noise and crackle sound while the host plays, or while there is input. So a stopped project is silent.
+// They also end some time after the last sound: Logic's Bounce in Place goes on until a track is silent,
+// and without an end it rendered minutes of noise.
 bool ArchiveSoundProcessor::shouldNoiseRun (const juce::AudioBuffer<float>& audio)
 {
     const auto numSamples = audio.getNumSamples();
     auto sound = false;
     for (int c = 0; c < getTotalNumInputChannels(); ++c)
         sound = sound || audio.getMagnitude (c, 0, numSamples) > 1.0e-5f;
-    const auto hold = (int) (getSampleRate() * 1.5);
-    samplesSinceSound = sound ? 0 : juce::jmin (samplesSinceSound + numSamples, hold + 1);
-    if (samplesSinceSound <= hold)
-        return true;
 
+    auto playing = false;
     if (const auto* playHead = getPlayHead())
         if (const auto position = playHead->getPosition())
-            return position->getIsPlaying();
-    return false;
+            playing = position->getIsPlaying();
+    if (playing && ! wasPlaying)
+        heardSound = false;   // noise may lead in for as long as the user likes
+    wasPlaying = playing;
+
+    heardSound = heardSound || sound;
+    const auto longest = (int) (getSampleRate() * holdWhilePlaying);
+    samplesSinceSound = sound ? 0 : juce::jmin (samplesSinceSound + numSamples, longest + 1);
+    if (playing)
+        return ! heardSound || samplesSinceSound <= longest;
+    return heardSound && samplesSinceSound <= (int) (getSampleRate() * holdWhileStopped);
 }
 
 void ArchiveSoundProcessor::process (juce::AudioBuffer<float>& audio, bool bypassed)

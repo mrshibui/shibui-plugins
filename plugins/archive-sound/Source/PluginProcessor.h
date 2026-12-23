@@ -48,7 +48,9 @@ private:
     bool shouldNoiseRun (const juce::AudioBuffer<float>&);
 
     ArchiveEngine engine;
+    static constexpr double holdWhilePlaying = 10.0, holdWhileStopped = 1.5;   // seconds of noise after the last sound
     int samplesSinceSound = 0;
+    bool heardSound = false, wasPlaying = false;
 
     std::atomic<float> *medium, *lowCut, *highCut, *horn, *drive, *noise, *crackle, *wow, *flutter, *mono, *mix, *output;
 

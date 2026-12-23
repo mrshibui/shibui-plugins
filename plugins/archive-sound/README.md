@@ -12,7 +12,7 @@ Start with a preset, then turn the knobs. Double-click a slider to go back to it
 - **Low cut** (20 to 1000 Hz) and **High cut** (1.5 to 16 kHz): the band that is left, at 24 dB per octave.
 - **Horn**: the resonances of a gramophone horn or a small speaker.
 - **Drive**: distortion.
-- **Noise** and **Crackle**: these sound while your DAW plays, or while sound comes in. A stopped project is silent.
+- **Noise** and **Crackle**: these sound while your DAW plays, or while sound comes in. They end 10 seconds after the last sound, so that a bounce also ends. A stopped project is silent.
 - **Wow** (up to 1.5 %) and **Flutter** (up to 0.5 %): slow and fast pitch movement. The value is the largest deviation.
 - **Mix**: balance with the original. With wow or flutter on, a mix below 100 % sounds like a chorus.
 - **Output**: volume at the end, -24 to +12 dB.

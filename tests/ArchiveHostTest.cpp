@@ -98,6 +98,19 @@ static int run (const juce::String& id)
     check (stopped < -120.0, "silent when the host stops: " + juce::String (stopped, 1) + " dB");
     transport.playing = true;
 
+    // Each play() lasts 4.3 seconds. Noise leads in without an end, but stops 10 seconds after the last sound.
+    for (int i = 0; i < 3; ++i)
+        play (440.0, 0.0f, 0.0f);
+    check (play (440.0, 0.0f, 0.0f).first > -70.0, "noise before the first sound goes on");
+    play (440.0, 0.5f, 0.5f);
+    check (play (440.0, 0.0f, 0.0f).first > -70.0, "noise in a short gap");
+    play (440.0, 0.0f, 0.0f);
+    play (440.0, 0.0f, 0.0f);
+    const auto ended = play (440.0, 0.0f, 0.0f).first;
+    check (ended < -120.0, "silent after a long gap, so a bounce ends: " + juce::String (ended, 1) + " dB");
+    play (440.0, 0.5f, 0.5f);
+    check (play (440.0, 0.0f, 0.0f).first > -70.0, "noise is back after new sound");
+
     for (const auto* name : { "Noise", "Crackle", "Wow", "Flutter", "Horn", "Drive" })
         set (name, 0.0f);
     play (1000.0, 0.0f, 0.0f);
