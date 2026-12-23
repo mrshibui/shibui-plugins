@@ -26,7 +26,7 @@ A plug-in can't play a note before it arrives. To let notes come early as well a
 on average, whatever the settings. Set the track delay to **-30 ms** to cancel that out:
 
 - Logic Pro: select the track, then Track inspector > **Delay**. Set the unit to milliseconds.
-- Ableton Live: the **Track Delay** of the track that plays into the plug-in.
+- Ableton Live: the **Track Delay** of the track with your instrument. On the track with the plug-in it does nothing.
 
 Does the track already have a negative delay for slow samples? Add the two together. Let the music start in bar 2, so
 that the first notes have room. Bypass the plug-in while you play in a part, because then you do feel the 30 ms.
