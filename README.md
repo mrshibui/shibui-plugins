@@ -6,6 +6,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | Plug-in | What it does |
 | --- | --- |
 | [MIDI Loop Guard](plugins/midi-loop-guard) | Stops doubled MIDI notes caused by MIDI loops |
+| [Dirigent](plugins/dirigent) | Draws one arc of tension that Adem and Orchestral Humanizer follow |
 
 ## Build
 
@@ -25,7 +26,7 @@ download a zip have to release the plug-in once. Each plug-in's README explains 
 ## Layout
 
 - `plugins/<name>/`: one folder per plug-in, with its own README and version number.
-- `shared/`: look and feel, and fonts.
+- `shared/`: look and feel, fonts, and the arc that plug-ins share.
 - `cmake/`, `scripts/`, `.github/`: build settings, signing, packaging and automatic builds.
 - `tests/`: tests that run without a host.
 
