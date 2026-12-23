@@ -175,7 +175,8 @@ int main (int argc, char* argv[])
             h.transport.bpm = 60.0 + 200.0 * std::abs (std::sin (h.transport.beat * 0.3));
             h.block (256);
         }
-        check (std::abs (h.count (1) - 256) <= 1,      // the last block may run a little past beat 64 "a changing tempo loses and doubles no notes");
+        // The last block may run a little past beat 64.
+        check (std::abs (h.count (1) - 256) <= 1, "a changing tempo loses and doubles no notes");
     }
     for (const auto reported : { true, false })
         for (const auto size : { 480, 512, 1000 })
