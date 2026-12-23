@@ -36,11 +36,14 @@ public:
     template <typename Out>
     void begin (const Settings& wanted, Out&& out)
     {
-        if (wanted == settings)
-            return;
+        const auto changed = wanted != settings;
         if (wanted.method != settings.method || wanted.range != settings.range)
             flush (out);
         settings = wanted;
+        if (std::exchange (through, false) && settings.method == Method::chords)
+            gather (out);
+        if (! changed)
+            return;
         if (settings.method == Method::oneLine)
         {
             for (int c = 0; c < 16; ++c)
@@ -55,9 +58,28 @@ public:
         }
     }
 
+    // Keeps the pedals and the wheel of the player. While bypassed, call only this.
+    void watch (const std::uint8_t* data, int size)
+    {
+        if (size != 3)
+            return;
+        const auto kind = data[0] & 0xf0;
+        auto& c = channels[(size_t) (data[0] & 15)];
+        if (kind == 0xe0)
+            c.wheel = (data[1] & 127) | ((data[2] & 127) << 7);
+        else if (kind == 0xb0 && data[1] == 121)                   // reset all controllers
+        {
+            c.wheel = centre;
+            c.pedals = {};
+        }
+        else if (const auto i = kind == 0xb0 ? pedalIndex (data[1]) : -1; i >= 0)
+            c.pedals[(size_t) i] = data[2] & 127;
+    }
+
     template <typename Out>
     void add (const std::uint8_t* data, int size, Out&& out)
     {
+        watch (data, size);
         const auto kind = data[0] & 0xf0;
         const auto channel = data[0] & 15;
         if (kind == 0xf0 || size > 3 || size < 2 || settings.method == Method::session)
@@ -79,7 +101,6 @@ public:
         }
         else if (kind == 0xe0)
         {
-            channels[(size_t) channel].wheel = key | (value << 7);
             if (settings.method == Method::oneLine)
                 bendLine (channel, out);
             else
@@ -96,7 +117,6 @@ public:
             forward (data, size, out);
             if (kind == 0xb0 && key == 121)                        // reset all controllers: the bend is gone too
             {
-                channels[(size_t) channel].wheel = centre;
                 if (settings.method == Method::oneLine)
                     bendLine (channel, out);
                 else
@@ -125,7 +145,10 @@ public:
                     sendBend (out, v + 1, centre);
             if (ready)
                 sendParameter (out, 0, 6, 0);                      // MPE off
+            if (! through)
+                spread (out);
         }
+        through = true;
         for (auto& c : channels)
             c.bent = false;
         voices = {};
@@ -159,11 +182,22 @@ public:
     static constexpr int numVoices = 15, centre = 8192;
 
 private:
+    static constexpr std::array<int, 3> pedalNumbers { 64, 66, 67 };   // sustain, sostenuto and soft
+
+    static int pedalIndex (int controller)
+    {
+        for (size_t i = 0; i < pedalNumbers.size(); ++i)
+            if (pedalNumbers[i] == controller)
+                return (int) i;
+        return -1;
+    }
+
     struct Channel
     {
         std::array<std::uint8_t, 128> keys {};                     // that sound, in the order they were played
         int count = 0;
         int wheel = centre;                                        // the player's own
+        std::array<int, pedalNumbers.size()> pedals {};
         bool bent = false;                                         // got a bend from here
     };
 
@@ -209,8 +243,51 @@ private:
     {
         std::uint8_t copy[3] { data[0], data[1], (std::uint8_t) (size > 2 ? data[2] : 0) };
         if (settings.method == Method::chords)
+        {
             copy[0] = (std::uint8_t) (data[0] & 0xf0);
+            const auto& c = channels[(size_t) (data[0] & 15)];
+            if (copy[0] == 0xe0)
+                all.wheel = c.wheel;
+            else if (copy[0] == 0xb0 && data[1] == 121)
+                all = {};
+            else if (const auto i = copy[0] == 0xb0 ? pedalIndex (data[1]) : -1; i >= 0)
+                all.pedals[(size_t) i] = c.pedals[(size_t) i];
+        }
         out (copy, size);
+    }
+
+    // With chords, the pedals and the wheel of all channels go to channel 1. These two move them there and back, so that
+    // a pedal that goes down before the change and up after it does not stay down on its old channel.
+    template <typename Out>
+    void gather (Out&& out)
+    {
+        all = {};
+        for (const auto& c : channels)
+        {
+            for (size_t i = 0; i < c.pedals.size(); ++i)
+                all.pedals[i] = std::max (all.pedals[i], c.pedals[i]);
+            if (all.wheel == centre)
+                all.wheel = c.wheel;
+        }
+        for (int c = 0; c < 16; ++c)
+            move (c, channels[(size_t) c], c == 0 ? all : Channel(), out);
+    }
+
+    template <typename Out>
+    void spread (Out&& out)
+    {
+        for (int c = 0; c < 16; ++c)
+            move (c, c == 0 ? all : Channel(), channels[(size_t) c], out);
+    }
+
+    template <typename Out>
+    static void move (int channel, const Channel& from, const Channel& to, Out&& out)
+    {
+        for (size_t i = 0; i < pedalNumbers.size(); ++i)
+            if (from.pedals[i] != to.pedals[i])
+                send (out, 0xb0 | channel, pedalNumbers[i], to.pedals[i]);
+        if (from.wheel != to.wheel)
+            sendBend (out, channel, to.wheel);
     }
 
     // While the MIDI goes through unchanged, only the notes are watched, for the window.
@@ -226,8 +303,6 @@ private:
             if (kind == 0x90 && data[2] > 0)
                 push (channel, data[1] & 127);
         }
-        else if (kind == 0xe0)
-            channels[(size_t) channel].wheel = (data[1] & 127) | ((data[2] & 127) << 7);
         else if (kind == 0xb0 && (data[1] == 120 || data[1] >= 123))
             channels[(size_t) channel].count = 0;
     }
@@ -371,6 +446,8 @@ private:
     std::array<Channel, 16> channels {};
     std::array<Voice, numVoices> voices {};
     std::uint32_t counter = 0;
+    Channel all;                                                   // what channel 1 has while playing chords
+    bool through = true;                                           // the player's channels go out as they are
     bool ready = false;                                            // the instrument was told about MPE
 };
 

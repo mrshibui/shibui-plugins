@@ -146,7 +146,7 @@ int main (int argc, char* argv[])
                                                     std::tuple { false, true, "nor when the settings change while playing" } })
     {
         juce::String first;
-        const auto hanging = shibui::countHanging<StemmingProcessor> (defaults, changing, first);
+        const auto hanging = shibui::countHanging<StemmingProcessor> (defaults, changing, first, true);
         check (hanging == 0, what);
         if (hanging > 0)
             std::cout << "      " << hanging << " of 60, " << first << "\n";

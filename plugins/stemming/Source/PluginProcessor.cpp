@@ -189,10 +189,14 @@ void StemmingProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Mid
 void StemmingProcessor::processBlockBypassed (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();
-    if (bypassed.exchange (true))
-        return;
+    const auto wasBypassed = bypassed.exchange (true);
     result.clear();
-    retuner.flush ([this] (const std::uint8_t* data, int size) { result.addEvent (data, size, 0); });
+    if (! wasBypassed)
+        retuner.flush ([this] (const std::uint8_t* data, int size) { result.addEvent (data, size, 0); });
+    for (const auto event : midi)
+        retuner.watch (event.data, event.numBytes);
+    if (wasBypassed)
+        return;
     result.addEvents (midi, 0, -1, 0);
     midi.swapWith (result);
     sounding = 0;
