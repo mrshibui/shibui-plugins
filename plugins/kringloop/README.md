@@ -44,10 +44,12 @@ Audio Units > Shibui > Kringloop. Give each ring its own note.
 4. Turn on input monitoring (**I**) on each of these tracks. Otherwise only the selected track plays.
 5. Mute the first track, because its own instrument plays all rings. The other tracks keep playing.
 
-**Before you bounce** a project with an instrument per ring: in a test with another Shibui plug-in, notes that reached a
-track through Internal MIDI In came 170 to 180 ms late in an offline bounce. That test used the *Instrument Input* route.
-It has not been measured for Kringloop, which uses *MIDI to Track*. To be safe, record the rings on their tracks first or
-place them with DRAG MIDI, mute Kringloop, and then bounce.
+**Bounce with Mode: Realtime** when each ring has its own instrument. In Logic 12 an offline bounce, which *Automatic* also
+gave in our test, places the notes on the receiving tracks 140 to 185 ms late. A realtime bounce is right to within 2 ms.
+Or place the rings on their tracks with DRAG MIDI, mute Kringloop and bounce as you like. An instrument on the same track
+as Kringloop is on time in both modes.
+
+Turn off **Include Audio Tail** for an offline bounce. Otherwise Kringloop plays on for about a minute after the end.
 
 Apple explains this under
 [Route MIDI internally](https://support.apple.com/guide/logicpro/route-midi-internally-software-instrument-lgcp1efa7c4d/mac).
