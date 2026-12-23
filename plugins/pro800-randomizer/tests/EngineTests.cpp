@@ -255,6 +255,21 @@ static void projects()
         processor.engine.setState (tree);
         CHECK (! processor.engine.getView().sound && processor.engine.getView().finds.size() == 2);
     }
+    {
+        // A project with only the most needed settings, and one find with a high number.
+        FakePro800 synth;
+        RandomizerProcessor processor;
+        const auto full = juce::ValueTree::fromXml (*juce::AudioProcessor::getXmlFromBinary (project.getData(), (int) project.getSize()));
+        juce::ValueTree tree (full.getType());
+        for (const auto* name : { "version", "output", "sound" })
+            tree.setProperty (name, full[name], nullptr);
+        tree.appendChild (full.getChild (0).createCopy().setProperty ("number", 7, nullptr), nullptr);
+        for (int i = 0; i < 3; ++i)
+            processor.engine.setState (tree);
+        CHECK (waitFor (4.0, [&] { return plays (synth, processor.engine); }));
+        *dynamic_cast<juce::AudioParameterInt*> (processor.getParameters()[2]) = 7;
+        CHECK (waitFor (2.0, [&] { return processor.engine.getFind() == 7 && plays (synth, processor.engine); }));
+    }
 }
 
 int main()

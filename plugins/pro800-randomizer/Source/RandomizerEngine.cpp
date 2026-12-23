@@ -678,7 +678,7 @@ void RandomizerEngine::setState (const juce::ValueTree& state)
     s.amount = juce::jlimit (0, 2, (int) state.getProperty ("amount", 1));
     const auto locks = state["locks"].toString();
     for (int i = 0; i < numGroups; ++i)
-        s.locks[(std::size_t) i] = locks[i] == '1';
+        s.locks[(std::size_t) i] = locks.substring (i, i + 1) == "1";
     s.when = (When) juce::jlimit (0, 2, (int) state.getProperty ("when", 0));
     s.autoBars = juce::jlimit (0, 64, (int) state.getProperty ("autoBars", 0));
     s.autoVaries = state.getProperty ("autoVaries", false);
