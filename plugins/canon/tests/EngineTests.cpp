@@ -266,6 +266,25 @@ int main()
         }
         check (ok, "rough play leaves no hanging notes");
     }
+    {
+        auto h = twoVoices (4.0);
+        h.channels = h.settings.channelPerVoice = true;
+        h.cc (0, 64, 127);
+        h.runTo (48000);
+        h.settings.voices[1].delay = 0.5;                      // the pedal down of voice 2 is still waiting
+        h.cc (50000, 64, 0);
+        h.runTo (200000);
+        h.expect ("c64=127/1@0 c64=0/1@50000 c64=0/2@62000", "a shorter delay does not leave the pedal down");
+    }
+    {
+        auto h = twoVoices (0.0);
+        h.channels = h.settings.channelPerVoice = true;
+        h.cc (0, 64, 127);
+        h.runTo (1024);
+        h.settings.channelPerVoice = false;
+        h.runTo (2048);
+        h.expect ("c64=127/1@0 c64=127/2@0 c64=0/1@1024 c64=0/2@1024", "other channels do not leave the pedal down");
+    }
     std::cout << (failures == 0 ? "PASS" : "FAIL") << std::endl;
     return failures != 0;
 }

@@ -132,6 +132,8 @@ public:
     template <typename Out, typename Tell>
     void beginBlock (const Settings& newSettings, const Transport& t, double sampleRate, int blockSize, Out&& out, Tell&& tell)
     {
+        const auto movesControllers = newSettings.channelPerVoice != settings.channelPerVoice
+                                   || newSettings.controllersPerVoice() != settings.controllersPerVoice();
         settings = newSettings;
         numSamples = blockSize;
         samplesPerBeat = sampleRate * 60.0 / t.bpm;
@@ -154,6 +156,8 @@ public:
             const auto on = settings.plays (v);
             if ((jumped && v > 0) || (wasOn[(size_t) v] && ! on) || startedAnew)
                 clear (v, out, tell);
+            if (movesControllers)
+                releaseControllers (v, out);         // a pedal that is down would never come up on its old channel
             wasOn[(size_t) v] = on;
         }
         startedAnew = false;
@@ -206,6 +210,12 @@ public:
                     Controller c { v, now + (v == 0 ? 0.0 : settings.voices[(size_t) v].delay), size, {} };
                     std::copy (data, data + size, c.data.begin());
                     c.data[0] = (std::uint8_t) (kind | channelOf (v, channel));
+                    // After a shorter delay was chosen, an older pedal down may still be waiting behind this pedal up.
+                    std::erase_if (controllers, [&c] (const Controller& other)
+                    {
+                        return other.voice == c.voice && other.beat > c.beat && other.data[0] == c.data[0]
+                            && ((c.data[0] & 0xf0) != 0xb0 || other.data[1] == c.data[1]);
+                    });
                     controllers.push_back (c);
                 }
         }
@@ -366,8 +376,14 @@ private:
                 }
             }
         std::erase_if (notes, [] (const Note& n) { return n.finished; });
-        std::erase_if (controllers, [voice] (const Controller& c) { return c.voice == voice; });
+        releaseControllers (voice, out, sample);
+        tell (News::cleared, voice, 0, clock + sample / samplesPerBeat);
+    }
 
+    template <typename Out>
+    void releaseControllers (int voice, Out&& out, int sample = 0)
+    {
+        std::erase_if (controllers, [voice] (const Controller& c) { return c.voice == voice; });
         for (int channel = 0; channel < 16; ++channel)
         {
             if ((pedal[(size_t) voice] >> channel) & 1)
@@ -382,7 +398,6 @@ private:
             }
         }
         pedal[(size_t) voice] = bend[(size_t) voice] = 0;
-        tell (News::cleared, voice, 0, clock + sample / samplesPerBeat);
     }
 
     Settings settings;
