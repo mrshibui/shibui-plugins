@@ -33,7 +33,9 @@ static int run (const juce::String& id)
 {
     juce::AudioPluginFormatManager formats;
     formats.addFormat (std::make_unique<juce::VST3PluginFormat>());
+   #if JUCE_MAC
     formats.addFormat (std::make_unique<juce::AudioUnitPluginFormat>());
+   #endif
     juce::OwnedArray<juce::PluginDescription> found;
     for (auto* format : formats.getFormats())
         if (format->fileMightContainThisPluginType (id))
@@ -163,15 +165,21 @@ static int run (const juce::String& id)
                     match = q;
             ++compared;
             // The random values lie between two steps of a slider and the plug-in rounds them. So compare what the
-            // user reads, and allow less than one step (1 % at most) in the raw value.
-            if (match == nullptr || match->getText (match->getValue(), 100) != p->getText (p->getValue(), 100)
-                || std::abs (match->getValue() - p->getValue()) > 0.01f)
+            // user reads here, and the exact values below.
+            if (match == nullptr || match->getText (match->getValue(), 100) != p->getText (p->getValue(), 100))
             {
                 allBack = false;
                 std::cout << "        round " << round << ", " << name << ": saved " << p->getText (p->getValue(), 100) << " (" << p->getValue()
                           << "), back " << (match != nullptr ? match->getText (match->getValue(), 100) : juce::String ("nothing"))
                           << " (" << (match != nullptr ? match->getValue() : -1.0f) << ")\n";
             }
+        }
+        juce::MemoryBlock again;
+        reopened->getStateInformation (again);
+        if (again != saved)
+        {
+            allBack = false;
+            std::cout << "        round " << round << ": saving again gives another project\n";
         }
         reopened->releaseResources();
     }
