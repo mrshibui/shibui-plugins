@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Usage: humanizer_host_test <path to .vst3, or an "AudioUnit:..." identifier>
 #include <juce_audio_utils/juce_audio_utils.h>
+#include <cstring>
 #include <iostream>
 #include <map>
 
@@ -61,6 +62,41 @@ static std::vector<Heard> play (juce::AudioPluginInstance& plugin)
     plugin.setPlayHead (nullptr);
     plugin.releaseResources();
     return heard;
+}
+
+// Gives every setting in a saved project an unknown name, so that the plug-in reads settings that are not there.
+static bool removeNames (juce::MemoryBlock& state)
+{
+    auto changed = false;
+    const auto rename = [&changed] (juce::MemoryBlock& block)
+    {
+        auto* bytes = static_cast<char*> (block.getData());
+        for (std::size_t i = 0; i + 4 <= block.getSize(); ++i)
+            if (std::memcmp (bytes + i, " id=", 4) == 0)
+            {
+                bytes[i + 2] = 'x';
+                changed = true;
+            }
+    };
+
+    if (const auto xml = juce::AudioProcessor::getXmlFromBinary (state.getData(), (int) state.getSize()))
+    {
+        for (auto* part : xml->getChildIterator())   // a VST3 host keeps the project as Base64 inside XML
+        {
+            juce::MemoryBlock inner;
+            if (! inner.fromBase64Encoding (part->getAllSubText()))
+                continue;
+            rename (inner);
+            part->deleteAllChildElements();
+            part->addTextElement (inner.toBase64Encoding());
+        }
+        juce::AudioProcessor::copyXmlToBinary (*xml, state);
+    }
+    else
+    {
+        rename (state);
+    }
+    return changed;
 }
 
 static int run (const juce::StringArray& args)
@@ -129,6 +165,13 @@ static int run (const juce::StringArray& args)
 
     juce::MemoryBlock state;
     plugin->getStateInformation (state);
+    // Loading a project with unknown settings crashes when the plug-in shares JUCE's symbols with the host.
+    auto damaged = state;
+    check (removeNames (damaged), "found the settings in the saved project");
+    plugin->setStateInformation (damaged.getData(), (int) damaged.getSize());
+    plugin->setStateInformation (state.getData(), (int) state.getSize());
+    check (isSame (first, play (*plugin)), "a project with unknown settings does no harm");
+
     const auto other = formats.createPluginInstance (*found[0], 48000.0, 512, error);
     check (other != nullptr && ! isSame (first, play (*other)), "another copy plays differently");
     if (other != nullptr)
