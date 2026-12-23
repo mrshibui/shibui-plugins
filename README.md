@@ -8,6 +8,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | [MIDI Loop Guard](plugins/midi-loop-guard) | Stops doubled MIDI notes caused by MIDI loops |
 | [Total Recall](plugins/total-recall) | Keeps the sound of a Roland JV-1080 or Behringer PRO-800 in your project |
 | [Pro-800 Randomizer](plugins/pro800-randomizer) | Finds new sounds for the Behringer PRO-800 while your project plays |
+| [Morph](plugins/morph) | Morphs a Roland JV-1080 or Behringer PRO-800 from one sound to another, in time with your project |
 
 ## Build
 

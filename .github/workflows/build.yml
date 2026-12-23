@@ -35,6 +35,8 @@ jobs:
           build/plugins/total-recall/total_recall_host_test_artefacts/Release/total_recall_host_test --audio-unit
           auval -v aumi P8Rn Shbu
           build/plugins/pro800-randomizer/pro800_randomizer_host_test_artefacts/Release/pro800_randomizer_host_test --audio-unit
+          auval -v aumi Mrph Shbu
+          build/plugins/morph/morph_host_test_artefacts/Release/morph_host_test --audio-unit
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7
