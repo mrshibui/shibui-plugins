@@ -29,6 +29,8 @@ static bool play (juce::AudioPluginInstance& plugin, bool playing)
     plugin.setPlayHead (&transport);
     plugin.prepareToPlay (48000.0, 512);
     juce::AudioBuffer<float> audio (juce::jmax (2, plugin.getTotalNumOutputChannels()), 512);
+    // JUCE's Audio Unit host drops the sample position of outgoing MIDI.
+    const auto wanted = plugin.getPluginDescription().pluginFormatName == "AudioUnit" ? 0 : 7;
     auto ons = 0, offs = 0;
     auto silent = true;
     for (int block = 0; block < 120; ++block)
@@ -44,7 +46,7 @@ static bool play (juce::AudioPluginInstance& plugin, bool playing)
         for (const auto event : midi)
         {
             const auto m = event.getMessage();
-            const auto same = m.getNoteNumber() == 76 - 6 * m.getChannel() && event.samplePosition == 7;
+            const auto same = m.getNoteNumber() == 76 - 6 * m.getChannel() && event.samplePosition == wanted;
             ons += m.isNoteOn() && same;
             offs += m.isNoteOff() && same;
         }
