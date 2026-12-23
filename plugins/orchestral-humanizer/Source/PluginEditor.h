@@ -32,13 +32,14 @@ private:
     shibui::LookAndFeel look;
     juce::TooltipWindow tooltips { this };
 
-    std::array<Control, 9> controls;
+    std::array<Control, 11> controls;
     std::array<juce::TextButton, sectionPresets.size()> sections;
 
     juce::Rectangle<int> display;
     std::array<float, HumanizerProcessor::numDots> glow {};
     juce::uint32 notesSeen;
     float noteLight = 0.0f;
+    conductor::Follower::Status arcStatus = conductor::Follower::Status::off;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HumanizerEditor)
 };

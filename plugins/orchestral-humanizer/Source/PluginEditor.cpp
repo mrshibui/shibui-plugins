@@ -14,6 +14,8 @@ HumanizerEditor::HumanizerEditor (HumanizerProcessor& p)
           { "dynamics",    "CC 1 SWELL",        "",       "The same swell for long notes. Only works on a track that sends CC 1 itself.", {}, {} },
           { "keyswitches", "KEYSWITCHES BELOW", "",       "Notes under this key are not humanized, so articulations switch in time.", {}, {} },
           { "take",        "TAKE",              "",       "Another take is another performance. Free is different every time.", {}, {} },
+          { "conductor",   "DIRIGENT",          "",       "Follows the arc of the Dirigent plug-in with this letter.", {}, {} },
+          { "arc",         "ARC",               " %",     "How much softer and stiller it gets where the arc of Dirigent is low.", {}, {} },
           { "together",    "TOGETHER",          " %",     "How much of Timing and Velocity all copies with the same take share. Higher keeps a full orchestra tighter.", {}, {} },
       }},
       notesSeen (p.getNoteCount())
@@ -39,7 +41,7 @@ HumanizerEditor::HumanizerEditor (HumanizerProcessor& p)
         addAndMakeVisible (sections[i]);
     }
 
-    setSize (640, 494);
+    setSize (640, 548);
     startTimerHz (30);
 }
 
@@ -110,7 +112,8 @@ void HumanizerEditor::paint (juce::Graphics& g)
         g.drawText (control.caption, caption, juce::Justification::centredLeft);
         g.setFont (look.monoFont (14.0f));
         g.setColour (ui::orange);
-        g.drawText (parameter->getCurrentValueAsText() + control.unit, caption, juce::Justification::centredRight);
+        const auto isConductor = juce::StringRef (control.id) == juce::StringRef ("conductor");
+        g.drawText (isConductor ? humanizerProcessor.follower.getStatusText() : parameter->getCurrentValueAsText() + control.unit, caption, juce::Justification::centredRight);
     }
 }
 
@@ -168,7 +171,8 @@ void HumanizerEditor::timerCallback()
 
     const auto before = noteLight;
     noteLight = count != notesSeen ? 1.0f : juce::jmax (0.0f, noteLight - 0.12f);
-    if (changed || count != notesSeen || ! juce::approximatelyEqual (before, noteLight))
+    const auto status = humanizerProcessor.follower.getStatus();
+    if (std::exchange (arcStatus, status) != status || changed || count != notesSeen || ! juce::approximatelyEqual (before, noteLight))
         repaint();
     notesSeen = count;
 }

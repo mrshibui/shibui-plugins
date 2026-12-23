@@ -16,6 +16,7 @@ juce::AudioProcessor::BusesProperties HumanizerProcessor::makeBuses()
 HumanizerProcessor::HumanizerProcessor()
     : AudioProcessor (makeBuses()),
       parameters (*this, nullptr, "OrchestralHumanizer", createLayout()),
+      follower (parameters),
       timing (parameters.getRawParameterValue ("timing")),
       drift (parameters.getRawParameterValue ("drift")),
       breath (parameters.getRawParameterValue ("breath")),
@@ -66,6 +67,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout HumanizerProcessor::createLa
         juce::ParameterID { "take", 1 }, "Take", 0, 32, 1,
         juce::AudioParameterIntAttributes().withStringFromValueFunction (
             [] (int v, int) { return v == 0 ? juce::String ("free") : juce::String (v); })));
+    conductor::Follower::addParameters (layout);
     return layout;
 }
 
@@ -74,6 +76,7 @@ void HumanizerProcessor::prepareToPlay (double, int)
     humanizer.reset();
     clock = 0;
     result.ensureSize (16384);
+    follower.update();
 }
 
 bool HumanizerProcessor::isBusesLayoutSupported (const BusesLayout& layout) const
@@ -109,20 +112,19 @@ Humanizer::Settings HumanizerProcessor::readSettings() const
 }
 
 // The place in the song at the start of this block. While the host is stopped, time simply goes on.
-double HumanizerProcessor::findBeat (int numSamples)
+double HumanizerProcessor::findBeat (const Position& position, int numSamples)
 {
     auto bpm = 120.0;
     auto beat = freeBeat;
     auto playing = false;
 
-    if (auto* head = getPlayHead())
-        if (const auto position = head->getPosition())
-        {
-            bpm = juce::jlimit (10.0, 1000.0, position->getBpm().orFallback (120.0));
-            playing = position->getIsPlaying();
-            if (const auto ppq = position->getPpqPosition(); playing && ppq.hasValue())
-                beat = *ppq;
-        }
+    if (position.hasValue())
+    {
+        bpm = juce::jlimit (10.0, 1000.0, position->getBpm().orFallback (120.0));
+        playing = position->getIsPlaying();
+        if (const auto ppq = position->getPpqPosition(); playing && ppq.hasValue())
+            beat = *ppq;
+    }
 
     if (playing && ! std::exchange (wasPlaying, playing))
         freeSeed = Humanizer::mix (freeSeed);      // take "free": different every time
@@ -139,8 +141,11 @@ void HumanizerProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Mi
     logicStart.align (*this, midi, audio.getNumSamples());
 
     const auto numSamples = audio.getNumSamples();
-    const auto beat = findBeat (numSamples);
-    const auto settings = readSettings();
+    const auto* head = getPlayHead();
+    const auto position = head != nullptr ? head->getPosition() : Position();
+    const auto beat = findBeat (position, numSamples);
+    auto settings = readSettings();
+    settings.following = follower.getFollowing (position, beatsPerSample, clock);
     const auto end = clock + numSamples;
     if (std::exchange (wasBypassed, false))
         humanizer.reset();
@@ -148,8 +153,8 @@ void HumanizerProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Mi
     result.clear();
     const auto out = [this, numSamples] (const Humanizer::Event& e)
     {
-        const auto position = (int) juce::jlimit<std::int64_t> (0, juce::jmax (0, numSamples - 1), e.time - clock);
-        result.addEvent (e.data.data(), e.size, position);
+        const auto sample = (int) juce::jlimit<std::int64_t> (0, juce::jmax (0, numSamples - 1), e.time - clock);
+        result.addEvent (e.data.data(), e.size, sample);
     };
 
     const auto interval = juce::jmax<std::int64_t> (1, (std::int64_t) (getSampleRate() * 0.01));
@@ -238,7 +243,9 @@ bool HumanizerProcessor::matchesPreset (const SectionPreset& preset) const
 
 void HumanizerProcessor::getStateInformation (juce::MemoryBlock& destination)
 {
-    if (const auto xml = parameters.copyState().createXml())
+    const auto state = parameters.copyState();
+    follower.save (state);
+    if (const auto xml = state.createXml())
         copyXmlToBinary (*xml, destination);
 }
 
@@ -248,7 +255,9 @@ void HumanizerProcessor::setStateInformation (const void* data, int size)
         if (xml->hasTagName (parameters.state.getType()))
         {
             const auto current = instanceSeed.load();
-            parameters.replaceState (juce::ValueTree::fromXml (*xml));
+            const auto state = juce::ValueTree::fromXml (*xml);
+            parameters.replaceState (state.createCopy());
+            follower.load (state);
             const auto saved = parameters.state.getProperty (instanceProperty).toString();
             newInstanceSeed (saved.isEmpty() ? current : (juce::uint64) saved.getHexValue64());
         }

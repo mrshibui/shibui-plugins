@@ -20,6 +20,8 @@ sliders. The values are starting points, so trust your ears.
 | Keyswitches below | Notes under this key are left alone. Set it just above your highest keyswitch |
 | Together | How much of Timing and Velocity all copies share. Higher keeps a full orchestra tighter |
 | Take | Another take is another performance. On **free** it is different every time |
+| Dirigent | Follows the arc of the Dirigent plug-in with this letter. *Off*: plays by itself |
+| Arc | How much softer and stiller it gets where that arc is low. 0% is nothing |
 
 ## Set the track delay to -60 ms
 
@@ -35,6 +37,8 @@ that the first notes have room. Bypass the plug-in while you play in a part, bec
 ## Good to know
 
 - The same place in the song gets the same variation every time, so a bounce sounds like the playback.
+- Dirigent is a plug-in with one arc of tension for the whole song. At full tension everything is as you set it. Where
+  the arc is low, notes are softer and Timing, Velocity, Drift, Swell and CC 1 Swell do less.
 - Tracks with the same Take and Breath rise and fall together. Beyond what Together makes them share, each has players of
   its own. On **free** they share nothing. A duplicated track plays exactly like the
   original; give it another Take.
