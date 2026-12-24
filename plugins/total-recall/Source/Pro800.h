@@ -55,13 +55,14 @@ inline void setByteAt (Bytes& data, std::size_t position, unsigned value)
     top = (std::uint8_t) ((value & 0x80) != 0 ? top | bit : top & ~bit);
 }
 
+// The length says little: a preset ends after its name, but many are padded with zeros (210 bytes for a 189-byte
+// format 109 preset, seen on real hardware).
 inline bool isPresetData (const Bytes& data)
 {
-    if (data.size() < 172 || std::any_of (data.begin(), data.end(), [] (auto v) { return v > 0x7f; }))
+    if (data.size() < 172 || data.size() > 256 || std::any_of (data.begin(), data.end(), [] (auto v) { return v > 0x7f; }))
         return false;
     const auto version = byteAt (data, 5);
-    return (version == 109 && data.size() <= 190) || (version == 110 && data.size() <= 192)
-        || (version == 111 && data.size() <= 198);
+    return version >= 109 && version <= 111;
 }
 
 inline bool isValid (const Sound& sound)

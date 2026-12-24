@@ -53,6 +53,14 @@ target_include_directories(total_recall_port_tests PRIVATE Source)
 target_link_libraries(total_recall_port_tests PRIVATE "-framework CoreMIDI" "-framework Foundation")
 add_test(NAME total_recall_ports COMMAND total_recall_port_tests)
 
+# The engine when a host loads one state after another. Takes about a minute.
+juce_add_console_app(total_recall_engine_tests PRODUCT_NAME total_recall_engine_tests)
+target_compile_definitions(total_recall_engine_tests PRIVATE JucePlugin_Name="Total Recall" JucePlugin_IsMidiEffect=1)
+target_include_directories(total_recall_engine_tests PRIVATE Source)
+shibui_configure_plugin(total_recall_engine_tests SOURCES ${TOTAL_RECALL_SOURCES} tests/EngineTests.cpp)
+target_link_libraries(total_recall_engine_tests PRIVATE "-framework CoreMIDI")
+add_test(NAME total_recall_engine COMMAND total_recall_engine_tests)
+
 # Loads the finished plug-ins the way a host does, with a simulated synth behind virtual MIDI ports.
 juce_add_console_app(total_recall_host_test PRODUCT_NAME total_recall_host_test)
 target_sources(total_recall_host_test PRIVATE tests/HostTest.mm)

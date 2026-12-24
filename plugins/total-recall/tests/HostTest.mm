@@ -111,6 +111,13 @@ static int testVst3 (const juce::String& path)
             same = same && juce::exactlyEqual (audio.getSample (c, i), before.getSample (c, i));
     failures += check (same, "audio passes unchanged");
 
+    // This program exports JUCE's symbols, as some hosts do. A plug-in that shares them crashes when a project lacks settings.
+    juce::MemoryBlock withoutSettings;
+    juce::AudioProcessor::copyXmlToBinary (*juce::ValueTree ("TotalRecall").createXml(), withoutSettings);
+    const auto incomplete = wrapForVst3 (*plugin, withoutSettings);
+    plugin->setStateInformation (incomplete.getData(), (int) incomplete.getSize());
+    failures += check (! incomplete.isEmpty(), "a project without settings loads");
+
     // The project opens before the synth is there: the plug-in waits for it.
     const auto sound = makeSound();
     const auto state = wrapForVst3 (*plugin, makeState (sound));
