@@ -142,7 +142,7 @@ public:
                 const auto grain = grainScale * (c == 0 ? channel.grain : monoNow < 0.5 ? channel.grain : channels[0].grain);
                 const auto loss = wearNow * std::min (1.0, 2.5 * std::sqrt (envelope));
                 x += loss * 0.7 * (channel.dull - x);
-                x *= 1.0 - wearNow * 0.3 * sagNow + wearNow * 0.3 * std::clamp (grain, -3.0, 3.0);
+                x *= 1.0 - wearNow * 0.3 * sagNow + wearNow * 0.12 * std::clamp (grain, -3.0, 3.0);
 
                 for (auto& filter : channel.tone)
                     x = filter.process (x);
