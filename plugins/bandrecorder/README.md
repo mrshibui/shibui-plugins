@@ -37,6 +37,10 @@ Click an **Audio FX** slot and choose Audio Units > Shibui > Bandrecorder.
 
 Drag Bandrecorder from **Plug-Ins > VST3 > Shibui** to an audio track, or put it after an instrument.
 
+## Tested
+
+In Logic Pro 12 and Ableton Live 12, on a Mac with Apple Silicon. Archive Sound is not released yet.
+
 ## Install
 
 See [INSTALL.txt](INSTALL.txt), which is also in the download.
