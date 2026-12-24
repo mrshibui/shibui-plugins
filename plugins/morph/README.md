@@ -91,8 +91,8 @@ JV-1080 every value arrived. The PRO-800 cannot be read back; recordings differe
 other envelope speeds.
 
 - **Ableton Live 12**, with both synths: reopening a project, and automation of Morph.
-- **Logic Pro 12:** loading a preset of the plug-in with both synths, and With the song on the PRO-800. **Not yet tested:**
-  reopening a project, automation, and Go and the Store buttons.
+- **Logic Pro 12:** the Store, Swap, Send and Go buttons, automation and reopening a project with the JV-1080, and Store A,
+  Go and With the song with the PRO-800.
 
 ## Install
 
