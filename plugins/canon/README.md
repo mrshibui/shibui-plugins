@@ -34,9 +34,20 @@ Load an instrument on the track first. Logic does not run MIDI FX on a track wit
 
 1. In Canon choose **CHANNELS: One per voice**. Voice 1 now sends on MIDI channel 1, voice 2 on channel 2, and so on.
    Pitch bend and controllers such as the modulation wheel come along with each voice.
-2. Set the MIDI FX slot below Canon to **Record MIDI to Track Here**.
-3. Make a software instrument track for each voice. In the Track inspector choose the first track under
-   **Internal MIDI In > MIDI to Track**, and set **MIDI In Channel** to the number of the voice.
+2. Make a software instrument track for each voice. In the Track inspector choose the track with Canon under
+   **Internal MIDI In > Instrument Input**, and set **MIDI In Channel** to the number of the voice.
+3. Turn on **I** (input monitoring) on those tracks to hear them, and mute the track with Canon.
+
+Don't use **Record MIDI to Track Here** below Canon: the regions on that track then skip Canon.
+
+**Bounce with an instrument per voice:** in a normal bounce Logic plays the voices on the other tracks 140 to 185 ms late.
+There are two ways around it:
+
+- Choose **Mode: Realtime** in the Bounce window.
+- Or record the voices first: record-enable their tracks and record. Then turn off both **R** and **I** on those tracks,
+  or you hear every note twice.
+
+With one instrument, on the track with Canon itself, every bounce is on time.
 
 Apple explains this under
 [Route MIDI internally](https://support.apple.com/guide/logicpro/route-midi-internally-software-instrument-lgcp1efa7c4d/mac).
