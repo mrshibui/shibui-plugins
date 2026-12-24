@@ -7,6 +7,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | --- | --- |
 | [MIDI Loop Guard](plugins/midi-loop-guard) | Stops doubled MIDI notes caused by MIDI loops |
 | [Orchestral Humanizer](plugins/orchestral-humanizer) | Lets the timing and dynamics of orchestral parts breathe |
+| [Archive Sound](plugins/archive-sound) | Makes a track sound like a 78 rpm record, an old radio or a newsreel |
 | [Total Recall](plugins/total-recall) | Keeps the sound of a Roland JV-1080 or Behringer PRO-800 in your project |
 | [Kringloop](plugins/kringloop) | Polyrhythmic step sequencer with four rings |
 | [Divisi](plugins/divisi) | Divides the chords you play over the sections of an orchestra |

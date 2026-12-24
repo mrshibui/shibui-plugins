@@ -34,6 +34,9 @@ jobs:
           auval -v aumi OrHu Shbu
           build/plugins/orchestral-humanizer/humanizer_host_test_artefacts/Release/humanizer_host_test \
             "AudioUnit:MidiEffects/aumi,OrHu,Shbu"
+          auval -v aufx ArSd Shbu
+          build/plugins/archive-sound/archive_sound_host_test_artefacts/Release/archive_sound_host_test \
+            "AudioUnit:Effects/aufx,ArSd,Shbu"
           auval -v aumi TtRc Shbu
           build/plugins/total-recall/total_recall_host_test_artefacts/Release/total_recall_host_test --audio-unit
           auval -v aumi KrLp Shbu

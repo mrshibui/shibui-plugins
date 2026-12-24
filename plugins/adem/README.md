@@ -72,7 +72,6 @@ Use a recent version of Live 11 or 12. Older versions did not pass on controller
 ## Tested
 
 In Logic Pro 12 and Ableton Live 12, on a Mac with Apple Silicon. Not tested with BBC Symphony Orchestra itself.
-Orchestral Humanizer is not released yet.
 
 ## Install
 

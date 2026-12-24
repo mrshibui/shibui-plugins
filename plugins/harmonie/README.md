@@ -71,7 +71,7 @@ VST3 has no MIDI effect type, so in Live the plug-in is an instrument without so
 
 ## Tested
 
-In Logic Pro 12 and Ableton Live 12, on a Mac with Apple Silicon. Orchestral Humanizer is not released yet.
+In Logic Pro 12 and Ableton Live 12, on a Mac with Apple Silicon.
 
 ## Install
 
