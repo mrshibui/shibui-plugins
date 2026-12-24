@@ -53,8 +53,10 @@ send their own sound when the project opens.
 
 ## Status
 
-The Audio Unit passes `auval`, and both formats pass a test host with a simulated JV-1080. **Not yet tested in Logic Pro,
-in Ableton Live or with a real JV-1080.** Keep a backup of the USER sounds you care about.
+Tested on 24 December 2026 with a real JV-1080, in Logic Pro 12 and Ableton Live 12: reading a patch, moving controls,
+recording and playing automation, and getting the sound back when the project opens. Outside a DAW, also with the real
+synth: all 40 EFX types, every control at its lowest and highest value, and a performance with separate parts.
+Not tested on hardware: **Get user** and **Write user**. Keep a backup of the USER sounds you care about.
 
 ## Install
 
@@ -66,5 +68,6 @@ See [INSTALL.txt](INSTALL.txt), which is also in the download. macOS only.
   parameter. After a change there, run `node tools/make-schema.js`; it writes `Source/Schema.gen.h` for the C++ side.
 - `Source/SyncEngine` remembers what the synth has and sends what differs. The connection comes from Total Recall.
 - `tests/SimulatedJv.h` stands in for the hardware behind virtual MIDI ports. `tests/WindowTest.mm` uses the real window.
+- `tests/HardwareCheck.cpp` (target `jv1080_editor_hardware`) is for a real JV-1080: backup, compare, restore and test.
 
 Roland and JV-1080 are trademarks of Roland Corporation, which has nothing to do with this plug-in.

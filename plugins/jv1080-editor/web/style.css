@@ -102,10 +102,10 @@ a.logo:hover{border-color:var(--teal);box-shadow:inset 0 0 14px rgba(63,224,192,
 .ident .model{margin:0;font:400 16px/1 var(--disp);letter-spacing:.26em;text-transform:uppercase}
 .ident .sub{font:600 9.5px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--faint)}
 .midi{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;flex:1;min-width:0}
-.midi select{width:170px}
+.midi select{width:200px}
 .status{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:360px;font:500 10.5px/1.35 var(--mono);letter-spacing:.06em;color:var(--dim)}
 #midiText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-@media (min-width:1101px){ .midi{flex-wrap:nowrap} .midi>label,.midi>.grp-l{flex:none} .midi select{width:clamp(120px,10vw,170px)} .status{flex:1 1 auto;min-width:120px} }
+@media (min-width:1401px){ .midi{flex-wrap:nowrap} .midi>label,.midi>.grp-l{flex:none} .midi select{width:clamp(120px,10vw,170px)} .status{flex:1 1 auto;min-width:120px} }
 .status .led.on{background:var(--green);box-shadow:0 0 6px rgba(70,214,138,.7)}
 .toplinks{display:flex;align-items:center;gap:16px;flex:none;margin-left:auto;padding-left:24px;border-left:1px solid var(--line);min-height:var(--h)}
 .sitelink{font:500 11px var(--mono);letter-spacing:.06em;color:var(--dim);text-underline-offset:3px;white-space:nowrap}
@@ -294,7 +294,8 @@ footer{font:500 10.5px var(--mono);letter-spacing:.04em;color:var(--faint)}
   .cmdbar .grp-l{display:none}
   .cmdbar .grp{padding:0 16px}
 }
-@media (max-width:1100px){
+/* the plug-in window: a second row, so that long port names and the status can be read */
+@media (max-width:1400px){
   .topbar{flex-wrap:wrap}
   .midi{order:3;flex-basis:100%;padding-top:8px;border-top:1px solid var(--line)}
 }
@@ -377,9 +378,9 @@ html[data-mode=light] .sh-theme{--sh-edge:#b4bac2;--sh-1:#ffffff;--sh-2:#eef0f3;
 .toplinks .sh-theme{height:auto;align-self:stretch;margin-right:8px}
 
 .toplinks .sh-theme{padding:0 11px}.toplinks .sh-theme b{display:none}
-@media (min-width:1101px){.midi select{width:clamp(108px,8vw,170px)}.status{min-width:0;overflow:hidden}}
+@media (min-width:1401px){.midi select{width:clamp(108px,8vw,170px)}.status{min-width:0;overflow:hidden}}
 #midiText{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:1360px) and (min-width:1101px){.toplinks .sitelink{display:none}}
+@media (max-width:1360px){.toplinks .sitelink{display:none}}
 
 /* screws: the Kringloop screw, shared by all Shibui music tools */
 .scr{width:12px;height:12px;border-radius:50%;

@@ -59,6 +59,11 @@ target_include_directories(jv1080_editor_engine_tests PRIVATE Source)
 target_link_libraries(jv1080_editor_engine_tests PRIVATE "-framework CoreMIDI" "-framework Foundation")
 add_test(NAME jv1080_editor_engine COMMAND jv1080_editor_engine_tests)
 
+# For a real JV-1080, run by hand; not part of the tests.
+add_executable(jv1080_editor_hardware EXCLUDE_FROM_ALL tests/HardwareCheck.cpp Source/SyncEngine.cpp Source/MidiPorts.mm)
+target_include_directories(jv1080_editor_hardware PRIVATE Source)
+target_link_libraries(jv1080_editor_hardware PRIVATE "-framework CoreMIDI" "-framework Foundation")
+
 # Loads the finished plug-ins the way a host does, with the same simulated synth.
 juce_add_console_app(jv1080_editor_host_test PRODUCT_NAME jv1080_editor_host_test)
 target_sources(jv1080_editor_host_test PRIVATE tests/HostTest.mm)

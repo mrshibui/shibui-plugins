@@ -132,6 +132,9 @@ int main (int argc, char* argv[])
     choose ("midiIn");
     failures += check (waitFor (2.0, [&] { return processor.engine.getSettings().input.name == portName; }) && js ("document.getElementById('midiText').textContent") == "Connected", "ports chosen");
     failures += check (synth.count() == 0, "choosing a port sends nothing");
+    failures += check (js ("(() => { const s = document.getElementById('midiText'), o = document.getElementById('midiOut'), c = document.createElement('canvas').getContext('2d'), k = getComputedStyle(o); c.font = k.font; "
+                           "return s.clientWidth >= s.scrollWidth && s.clientWidth > 40 && c.measureText('Express  128 Port 2').width <= o.clientWidth - parseFloat(k.paddingLeft) - parseFloat(k.paddingRight); })()") == "true",
+                       "the status and a long port name can be read");
 
     // Get
     click ("#getBtn");
