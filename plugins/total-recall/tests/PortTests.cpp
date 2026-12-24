@@ -58,7 +58,7 @@ int main()
         CHECK (pro800::restore (link, sound).exact && pro.loaded == 143);
         virtualPro.whileLocked ([&] { pro.presets.clear(); });          // answers with an empty SysEx message
         CHECK (! pro800::restore (link, sound).exact);
-        CHECK (virtualPro.whileLocked ([&] { return pro.controllers.size() == 61 && pro.forbidden == 0; }));
+        CHECK (virtualPro.whileLocked ([&] { return pro.controllers.size() == 63 && pro.forbidden == 0; }));
     }
     catch (const std::exception& e) { std::printf ("PRO-800: %s\n", e.what()); ++failures; }
     first.join();
