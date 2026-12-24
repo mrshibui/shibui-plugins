@@ -55,6 +55,9 @@ jobs:
           auval -v aufx Bvrs Shbu
           build/plugins/bevries/bevries_host_test_artefacts/Release/bevries_host_test \
             "AudioUnit:Effects/aufx,Bvrs,Shbu"
+          auval -v aufx Kamr Shbu
+          build/plugins/kamer/kamer_host_test_artefacts/Release/kamer_host_test \
+            "AudioUnit:Effects/aufx,Kamr,Shbu"
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7

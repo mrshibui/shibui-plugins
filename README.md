@@ -14,6 +14,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | [Dirigent](plugins/dirigent) | Draws one arc of tension that Adem and Orchestral Humanizer follow |
 | [Articulation](plugins/articulation) | Chooses legato, long, short or pizzicato from the way you play |
 | [Bevries](plugins/bevries) | Holds a moment of your sound as an endless cloud |
+| [Kamer](plugins/kamer) | Puts a dry sound in an old room or plays it through an old loudspeaker |
 
 ## Build
 
