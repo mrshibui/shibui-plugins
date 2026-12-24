@@ -3,6 +3,7 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Harmonie.h"
+#include "LogicStart.h"
 
 // Starting points. They set the sort of chords, and leave the key and the other controls alone.
 struct StylePreset
@@ -89,6 +90,7 @@ private:
 
     std::array<std::atomic<float>*, harmonie::numDegrees> chordFor;
     std::atomic<float>*key, *scale, *colour, *spacing, *voices, *motion, *borrow, *lowest, *change, *velocity, *overlap, *hold, *singleLine, *melody, *keyswitches;
+    shibui::LogicStart logicStart;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HarmonieProcessor)
 };
