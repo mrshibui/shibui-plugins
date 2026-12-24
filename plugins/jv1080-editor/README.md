@@ -41,11 +41,9 @@ unchanged.
 - **Logic Pro:** the **MIDI FX** slot of the track with your External Instrument: Audio Units > Shibui > JV-1080 Editor.
 - **Ableton Live:** an audio effect after your External Instrument: Plug-Ins > VST3 > Shibui.
 
-Do not use it together with [Total Recall](https://github.com/mrshibui/shibui-plugins) on the same JV-1080: both would
-send their own sound when the project opens.
-
 ## Good to know
 
+- Keep it to one plug-in or tool at a time that sends sounds to the same JV-1080. Otherwise they overwrite each other.
 - A bounce with a hardware synth has to run in real time. That holds for the automation too.
 - Undo in the window forgets its steps when you close the window. The sound and the file list stay; the file list until
   you close the project.
@@ -66,7 +64,7 @@ See [INSTALL.txt](INSTALL.txt), which is also in the download. macOS only.
 
 - `web/` is the window: the web editor 2.6.0, with `bridge.js` in place of Web MIDI. `web/core.js` describes every
   parameter. After a change there, run `node tools/make-schema.js`; it writes `Source/Schema.gen.h` for the C++ side.
-- `Source/SyncEngine` remembers what the synth has and sends what differs. The connection comes from Total Recall.
+- `Source/SyncEngine` remembers what the synth has and sends what differs. 
 - `tests/SimulatedJv.h` stands in for the hardware behind virtual MIDI ports. `tests/WindowTest.mm` uses the real window.
 - `tests/HardwareCheck.cpp` (target `jv1080_editor_hardware`) is for a real JV-1080: backup, compare, restore and test.
 
