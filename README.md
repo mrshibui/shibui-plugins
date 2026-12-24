@@ -11,6 +11,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | [Tape Loop](plugins/tape-loop) | A long tape loop that wears out with every repeat |
 | [Canon](plugins/canon) | Repeats a melody later, higher, lower or mirrored, as extra voices |
 | [Adem](plugins/adem) | Draws swelling dynamics (CC 1 and CC 11) under your notes |
+| [Dirigent](plugins/dirigent) | Draws one arc of tension that Adem and Orchestral Humanizer follow |
 
 ## Build
 

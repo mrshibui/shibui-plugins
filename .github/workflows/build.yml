@@ -46,6 +46,9 @@ jobs:
           auval -v aumi Adem Shbu
           build/plugins/adem/adem_host_test_artefacts/Release/adem_host_test \
             "AudioUnit:MidiEffects/aumi,Adem,Shbu"
+          auval -v aufx Dirg Shbu
+          build/plugins/dirigent/dirigent_host_test_artefacts/Release/dirigent_host_test \
+            "AudioUnit:Effects/aufx,Dirg,Shbu"
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7
