@@ -73,6 +73,9 @@ jobs:
           auval -v aufx Rmpl Shbu
           build/plugins/ruimteplan/ruimteplan_host_test_artefacts/Release/ruimteplan_host_test \
             "AudioUnit:Effects/aufx,Rmpl,Shbu"
+          auval -v aumi Part Shbu
+          build/plugins/partituur/partituur_host_test_artefacts/Release/partituur_host_test \
+            "AudioUnit:MidiEffects/aumi,Part,Shbu"
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7
