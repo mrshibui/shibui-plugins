@@ -61,6 +61,10 @@ into one. With one copy, all sections would end up in the first part. So use a c
 
 For a single instrument, such as a piano, one copy is enough.
 
+## Tested
+
+In Logic Pro 12 and Ableton Live 12, on a Mac with Apple Silicon.
+
 ## Install
 
 See [INSTALL.txt](INSTALL.txt), which is also in the download.
