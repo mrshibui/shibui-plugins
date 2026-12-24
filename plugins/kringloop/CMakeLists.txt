@@ -1,4 +1,4 @@
-set(KRINGLOOP_VERSION 0.1.0)
+set(KRINGLOOP_VERSION 0.1.1)
 set(KRINGLOOP_SOURCES
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
