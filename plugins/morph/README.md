@@ -86,10 +86,13 @@ the Pro-800 Randomizer for the same sound on the same synth: they would replace 
 
 ## Status
 
-Tested on a Mac with a real JV-1080 (Patch mode and a part of a performance) and a real PRO-800 (firmware 1.4.6), and in
-Ableton Live 12 with both: reopening a project, and automation of Morph. On the JV-1080 every value arrived. The PRO-800
-cannot be read back; recordings differed 1 to 4 dB from the presets, most with other envelope speeds. **Not yet tested:**
-Logic Pro.
+Tested on a Mac with a real JV-1080 (Patch mode and a part of a performance) and a real PRO-800 (firmware 1.4.6). On the
+JV-1080 every value arrived. The PRO-800 cannot be read back; recordings differed 1 to 4 dB from the presets, most with
+other envelope speeds.
+
+- **Ableton Live 12**, with both synths: reopening a project, and automation of Morph.
+- **Logic Pro 12:** loading a preset of the plug-in with both synths, and With the song on the PRO-800. **Not yet tested:**
+  reopening a project, automation, and Go and the Store buttons.
 
 ## Install
 
