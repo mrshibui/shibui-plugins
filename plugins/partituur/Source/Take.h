@@ -125,6 +125,7 @@ public:
                     return;
                 hasNotes = true;
                 close (e, take);
+                replaceEarlier (e, take);
                 advance (e, take);
                 take.notes.push_back ({ e.position, 0.0, sourceOf (e), e.pitch, e.velocity, pass });
                 held.push_back ({ sourceOf (e), e.pitch, e.position });
@@ -142,6 +143,17 @@ private:
 
     // The notes that this copy may replace.
     static bool isMine (const Event& e, const Note& n) { return e.part >= 0 ? n.source == 16 + e.part : n.source < 16; }
+
+    // Logic can place the first note of a song just before bar 1, a little earlier or later each time. A new note at
+    // the start of the passage therefore also replaces old notes from just before it.
+    void replaceEarlier (const Event& e, Take& take)
+    {
+        if (e.position < passStart + startMargin)
+            std::erase_if (take.notes, [&] (const Note& n)
+            {
+                return n.pass != pass && isMine (e, n) && n.start < passStart && n.start > passStart - startMargin;
+            });
+    }
 
     void advance (const Event& e, Take& take)
     {
@@ -232,7 +244,7 @@ private:
     // Never the same twice, also not for two copies that write one score. Notes from a saved project have pass 0.
     static std::uint32_t nextPass() { static std::atomic<std::uint32_t> last { 0 }; return ++last; }
 
-    static constexpr double margin = 0.02;
+    static constexpr double margin = 0.02, startMargin = 0.05;
     std::vector<Held> held;
     std::uint32_t pass = 0;
     double passStart = 0, last = 0, notesCleared = 0, marksCleared = 0;

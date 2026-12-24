@@ -285,6 +285,22 @@ static void testRecorder()
     expect ("A loop ends held notes", std::to_string (r.getNumHeld()), "0");
     send (T::stop, 5);
 
+    // Logic plays the first note of a song a little before bar 1, and not at the same place each time.
+    take = {};
+    for (const auto early : { -0.024, -0.0179, -0.017899, -0.024 })
+    {
+        send (T::start, early);
+        play (early, 0.9, 60);
+        play (1, 0.9, 62);
+        send (T::stop, 4);
+    }
+    check (take.notes.size() == 2, "A first note just before bar 1 is replaced as well");
+    send (T::start, 0.01);
+    send (T::position, 0.5);
+    play (1, 0.9, 65);
+    send (T::stop, 4);
+    check (take.notes.size() == 2, "but it stays when nothing new is played there");
+
     // A second copy writes its own part and leaves the others alone.
     Recorder other;
     const auto before = take.notes.size();
