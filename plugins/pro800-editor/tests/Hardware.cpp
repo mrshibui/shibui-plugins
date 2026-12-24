@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // For trying the engine on a real PRO-800, by hand. Not an automatic test: it changes the sound that is on the synth.
-// It never writes to preset memory.
+// Only save and restore write to preset memory, and save wants the file of a backup of that preset first.
 //
 //   pro800_editor_hardware <output> <input> <command>...
 //     info              show the settings and the selected preset (reads only)
@@ -8,12 +8,15 @@
 //     note <n> <ms>     play a note
 //     disturb <n>       select a preset behind the engine's back
 //     wait <ms>
+//     backup <n> <file> write one preset to a new file, exactly as the synth has it
+//     restore <file>    put that preset back in its place, and check it
 //   Through the engine, as the plug-in does it:
 //     get
 //     load <n>          select a preset, counted from A00 as 0, so A01 is 1
 //     set <id> <value>  move a control, such as: set cutoff 20
 //     as-controllers    send the whole sound as controllers only
 //     send
+//     save <n> <name> <backup file>
 //     reopen            a new engine that opens this sound as a project
 #include "Engine.h"
 
@@ -21,6 +24,19 @@
 #include <cstdio>
 
 using namespace p8;
+
+static std::pair<std::uint32_t, Bytes> readBackup (const juce::String& name)
+{
+    juce::MemoryBlock file;
+    juce::File::getCurrentWorkingDirectory().getChildFile (name).loadFileAsData (file);
+    const auto* b = static_cast<const std::uint8_t*> (file.getData());
+    if (file.getSize() < 12 || b[0] != 0xf0 || b[8] != 0x78 || b[file.getSize() - 1] != 0xf7)
+        throw recall::Error ("There is no backup in " + name.toStdString());
+    Bytes data (b + 11, b + file.getSize() - 1);
+    if (! pro800::isPresetData (data))
+        throw recall::Error ("The backup is not a preset.");
+    return { b[9] | (std::uint32_t) b[10] << 7, data };
+}
 
 int main (int argc, char** argv)
 {
@@ -97,6 +113,38 @@ int main (int argc, char** argv)
                 log (juce::String (count) + " presets");
                 for (const auto& [bits, n] : destinations)
                     log ("LFO destination " + juce::String::toHexString ((int) bits) + ": " + juce::String (n));
+            }
+            else if (args[i] == "backup")
+            {
+                const auto link = connect();
+                const auto number = next().getIntValue();
+                const auto file = juce::File::getCurrentWorkingDirectory().getChildFile (next());
+                const auto message = toSysEx (number, pro800::readPreset (*link, (std::uint32_t) number));
+                if (file.exists() || ! file.replaceWithData (message.data(), message.size()))
+                    throw recall::Error ("The backup file exists already or cannot be written.");
+                log ("backup of " + juce::String (pro800::presetLabel ((std::uint32_t) number)) + ": " + juce::String ((int) message.size()) + " bytes");
+            }
+            else if (args[i] == "restore")
+            {
+                const auto [number, data] = readBackup (next());
+                const auto link = connect();
+                pro800::command (*link, pro800::message ({ 0x78, pro800::low (number), pro800::high (number) }, data));
+                auto stored = pro800::read (*link, number);
+                for (int k = 0; k < 10 && stored != data; ++k)
+                {
+                    link->wait (300);
+                    stored = pro800::read (*link, number);
+                }
+                log (juce::String (stored == data ? "" : "PROBLEM not ") + "the same as the backup: " + juce::String (pro800::presetLabel (number)) + " \"" + juce::String (pro800::presetName (stored)) + "\"");
+            }
+            else if (args[i] == "save")
+            {
+                const auto number = next().getIntValue();
+                const auto name = next();
+                if ((int) readBackup (next()).first != number)
+                    throw recall::Error ("This is a backup of another preset.");
+                engine->save (number, name.toStdString());
+                ready();
             }
             else if (args[i] == "note")
             {
