@@ -6,6 +6,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | Plug-in | What it does |
 | --- | --- |
 | [MIDI Loop Guard](plugins/midi-loop-guard) | Stops doubled MIDI notes caused by MIDI loops |
+| [Kringloop](plugins/kringloop) | Polyrhythmic step sequencer with four rings |
 | [Divisi](plugins/divisi) | Divides the chords you play over the sections of an orchestra |
 
 ## Build
