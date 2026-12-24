@@ -8,8 +8,13 @@ mkdir -p dist
 
 package() {   # package <folder in plugins/> <product name> <CMake target prefix> <version>
     local slug="$1" product="$2" target="$3" version="$4" stage au vst3 archs
-    au="$build/plugins/$slug/${target}AU_artefacts/Release/AU/$product.component"
-    vst3="$build/plugins/$slug/${target}VST3_artefacts/Release/VST3/$product.vst3"
+    if [[ -d "$build/plugins/$slug/${target}_artefacts" ]]; then   # an audio effect: one target makes both formats
+        au="$build/plugins/$slug/${target}_artefacts/Release/AU/$product.component"
+        vst3="$build/plugins/$slug/${target}_artefacts/Release/VST3/$product.vst3"
+    else
+        au="$build/plugins/$slug/${target}AU_artefacts/Release/AU/$product.component"
+        vst3="$build/plugins/$slug/${target}VST3_artefacts/Release/VST3/$product.vst3"
+    fi
     stage="$(mktemp -d)"
     mkdir "$stage/$product"
     for bundle in "$au" "$vst3"; do
@@ -32,4 +37,7 @@ package() {   # package <folder in plugins/> <product name> <CMake target prefix
 version() { sed -n "s/^set($2 \(.*\))/\1/p" "plugins/$1/CMakeLists.txt"; }   # version <folder> <CMake variable>
 
 package midi-loop-guard "MIDI Loop Guard" MidiLoopGuard "$(version midi-loop-guard LOOP_GUARD_VERSION)"
+package kringloop "Kringloop" Kringloop "$(version kringloop KRINGLOOP_VERSION)"
+package divisi "Divisi" Divisi "$(version divisi DIVISI_VERSION)"
+package tape-loop "Tape Loop" TapeLoop "$(version tape-loop TAPE_LOOP_VERSION)"
 package canon "Canon" Canon "$(version canon CANON_VERSION)"
