@@ -261,7 +261,7 @@ void MorphEditor::paint (juce::Graphics& g)
     if (view.hasPlan)
     {
         g.setColour (ui::lcd);
-        g.drawText (juce::String (position * 100.0f, 0) + " %", captions, juce::Justification::centred);
+        g.drawText (juce::String (juce::roundToInt (position * 100.0f)) + " %", captions, juce::Justification::centred);
     }
 
     g.setFont (look.monoFont (19.0f));
