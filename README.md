@@ -16,6 +16,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | [Bevries](plugins/bevries) | Holds a moment of your sound as an endless cloud |
 | [Kamer](plugins/kamer) | Puts a dry sound in an old room or plays it through an old loudspeaker |
 | [Schaduw](plugins/schaduw) | Lays a second instrument softly under your melody |
+| [Harmonie](plugins/harmonie) | Puts fitting chords under your melody |
 
 ## Build
 

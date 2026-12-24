@@ -47,3 +47,4 @@ package articulation "Articulation" Articulation "$(version articulation ARTICUL
 package bevries "Bevries" Bevries "$(version bevries BEVRIES_VERSION)"
 package kamer "Kamer" Kamer "$(version kamer KAMER_VERSION)"
 package schaduw "Schaduw" Schaduw "$(version schaduw SCHADUW_VERSION)"
+package harmonie "Harmonie" Harmonie "$(version harmonie HARMONIE_VERSION)"
