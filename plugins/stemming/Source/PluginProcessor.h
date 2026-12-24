@@ -2,6 +2,7 @@
 #pragma once
 
 #include <juce_audio_utils/juce_audio_utils.h>
+#include "LogicStart.h"
 #include "Retuner.h"
 #include "Session.h"
 #include "Tuning.h"
@@ -75,6 +76,7 @@ private:
     stemming::Session session;                                        // message thread only
     std::atomic<bool> bypassed { false }, chordInOneLine { false };
     std::atomic<std::uint32_t> sounding { 0 };
+    shibui::LogicStart logicStart;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (StemmingProcessor)
 };

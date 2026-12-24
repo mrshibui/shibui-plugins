@@ -170,6 +170,7 @@ bool StemmingProcessor::isBusesLayoutSupported (const BusesLayout& layout) const
 void StemmingProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();   // only the VST3 has an audio output, and it is silent
+    logicStart.align (*this, midi, audio.getNumSamples());
     bypassed = false;
 
     result.clear();
@@ -189,6 +190,7 @@ void StemmingProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Mid
 void StemmingProcessor::processBlockBypassed (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();
+    logicStart.align (*this, midi, audio.getNumSamples());
     const auto wasBypassed = bypassed.exchange (true);
     result.clear();
     if (! wasBypassed)
