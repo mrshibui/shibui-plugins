@@ -62,6 +62,11 @@ says that the keyswitches begin at C-2, and Simon Lehmann's
 have the same order from MIDI note 0. A few instruments have other lists: the cimbasso has no legato, for example, so
 there everything is one key lower. The red keys in the BBC Symphony Orchestra window show what yours has.
 
+## Tested
+
+In Logic Pro 12 and Ableton Live 12, on a Mac with Apple Silicon. The keyswitches come from the documentation below and
+are not tested with BBC Symphony Orchestra itself.
+
 ## Install
 
 See [INSTALL.txt](INSTALL.txt), which is also in the download.
