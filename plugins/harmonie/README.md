@@ -69,6 +69,10 @@ VST3 has no MIDI effect type, so in Live the plug-in is an instrument without so
 2. Make a second MIDI track with your instrument. Under **MIDI From** choose the first track, and in the box below it
    **Harmonie**. Set Monitor to **In**.
 
+## Tested
+
+In Logic Pro 12 and Ableton Live 12, on a Mac with Apple Silicon. Orchestral Humanizer is not released yet.
+
 ## Install
 
 See [INSTALL.txt](INSTALL.txt), which is also in the download.
