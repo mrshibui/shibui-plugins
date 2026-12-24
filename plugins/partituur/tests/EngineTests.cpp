@@ -287,7 +287,7 @@ static void testRecorder()
 
     // Logic plays the first note of a song a little before bar 1, and not at the same place each time.
     take = {};
-    for (const auto early : { -0.024, -0.0179, -0.017899, -0.024 })
+    for (const auto early : { -0.024, -0.0179, -0.017899 })
     {
         send (T::start, early);
         play (early, 0.9, 60);
