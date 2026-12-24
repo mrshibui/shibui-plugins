@@ -53,8 +53,9 @@ add_executable(pro800_randomizer_tests tests/SoundTests.cpp)
 target_include_directories(pro800_randomizer_tests PRIVATE Source)
 add_test(NAME pro800_randomizer COMMAND pro800_randomizer_tests)
 
-# The engine with a simulated PRO-800 behind virtual MIDI ports, and the window as a PNG for the README.
-foreach(program engine_tests preview)
+# The engine with a simulated PRO-800 behind virtual MIDI ports, the window as a PNG for the README, and a
+# tool to try the engine on a real PRO-800 by hand.
+foreach(program engine_tests preview hardware)
     set(target pro800_randomizer_${program})
     juce_add_console_app(${target} PRODUCT_NAME ${target})
     target_compile_definitions(${target} PRIVATE JucePlugin_Name="Pro-800 Randomizer" JucePlugin_IsMidiEffect=1)
@@ -63,6 +64,7 @@ foreach(program engine_tests preview)
 endforeach()
 shibui_configure_plugin(pro800_randomizer_engine_tests SOURCES ${PRO800_RANDOMIZER_SOURCES} tests/EngineTests.cpp)
 shibui_configure_plugin(pro800_randomizer_preview SOURCES ${PRO800_RANDOMIZER_SOURCES} tests/Preview.cpp)
+shibui_configure_plugin(pro800_randomizer_hardware SOURCES ${PRO800_RANDOMIZER_SOURCES} tests/Hardware.cpp)
 add_test(NAME pro800_randomizer_engine COMMAND pro800_randomizer_engine_tests)
 
 # Loads the finished plug-ins the way a host does, with the same simulated synth.

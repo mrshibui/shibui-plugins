@@ -56,14 +56,17 @@ unchanged.
 - MIDI CC Mode on the PRO-800 has to include RX. For following its knobs it has to include TX as well.
 - The plug-in sends the 42 sound parameters that have a documented controller, and turns unison off. The rest stays as
   it is on the synth: LFO shape and range, keyboard tracking, the arpeggiator. The volume is never sent.
+- The filter's envelope amount has its zero in the middle: 64 is none, and below that the envelope closes the filter.
 - The web version sends "LFO to pulse width" as CC 75 and "LFO to filter" as CC 76. The manual and
   [measurements by others](https://github.com/steinachim/pro800_manager_plugin/blob/main/docs/Pro800CCMessages.md) have
-  them the other way round, and the plug-in follows those. Import and Export take this into account: a sound from the
+  them the other way round, and a real PRO-800 does too, so the plug-in follows those. Import and Export take this into account: a sound from the
   web version sends the same controllers here, so it sounds the same, but the two switches can have changed places.
 
 ## Status
 
-Tested with a simulated synth, **not yet with a real PRO-800**, and not yet in Logic and Live.
+The part that makes and sends the sounds was tested on a real PRO-800 over MIDI: 24 new sounds in a row all arrived and
+could be heard, and the preset in its memory stayed the same. **Not yet tested:** the plug-in in Logic and Live, and
+following the knobs of a real PRO-800.
 
 Not in the plug-in, but in the web version: the test sequences, Morph and Drift.
 
