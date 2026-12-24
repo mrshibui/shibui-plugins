@@ -18,6 +18,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | [Schaduw](plugins/schaduw) | Lays a second instrument softly under your melody |
 | [Harmonie](plugins/harmonie) | Puts fitting chords under your melody |
 | [Stemming](plugins/stemming) | Plays synths and samplers in meantone, just and other tunings |
+| [Bandrecorder](plugins/bandrecorder) | Gives a whole track the warmth and gentle pitch movement of a tape recorder |
 
 ## Build
 

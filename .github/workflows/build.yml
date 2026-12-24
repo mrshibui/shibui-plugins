@@ -67,6 +67,9 @@ jobs:
           auval -v aumi Stmm Shbu
           build/plugins/stemming/stemming_host_test_artefacts/Release/stemming_host_test \
             "AudioUnit:MidiEffects/aumi,Stmm,Shbu"
+          auval -v aufx Band Shbu
+          build/plugins/bandrecorder/bandrecorder_host_test_artefacts/Release/bandrecorder_host_test \
+            "AudioUnit:Effects/aufx,Band,Shbu"
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7
