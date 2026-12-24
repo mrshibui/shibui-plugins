@@ -36,7 +36,8 @@ of this plug-in: they would replace each other's sound.
 ## Automation
 
 - **Find** (0 to 64): plays the find with that number, so one track can change sound during the song. A find keeps its
-  number when you delete another one. When you click a find, your host can record that.
+  number when you delete another one. Live records the finds you click. Logic 12 does not: draw the points on the
+  automation line of Find yourself, or drag them to the right number.
 - **New Sound** and **Vary**: work as buttons, also for a MIDI controller.
 
 A sound takes about 0.15 seconds to send. Notes that are playing at that moment change along.
@@ -56,14 +57,20 @@ unchanged.
 - MIDI CC Mode on the PRO-800 has to include RX. For following its knobs it has to include TX as well.
 - The plug-in sends the 42 sound parameters that have a documented controller, and turns unison off. The rest stays as
   it is on the synth: LFO shape and range, keyboard tracking, the arpeggiator. The volume is never sent.
+- The filter's envelope amount has its zero in the middle: 64 is none, and below that the envelope closes the filter.
 - The web version sends "LFO to pulse width" as CC 75 and "LFO to filter" as CC 76. The manual and
   [measurements by others](https://github.com/steinachim/pro800_manager_plugin/blob/main/docs/Pro800CCMessages.md) have
-  them the other way round, and the plug-in follows those. Import and Export take this into account: a sound from the
+  them the other way round, and a real PRO-800 does too, so the plug-in follows those. Import and Export take this into account: a sound from the
   web version sends the same controllers here, so it sounds the same, but the two switches can have changed places.
 
 ## Status
 
-Tested with a simulated synth, **not yet with a real PRO-800**, and not yet in Logic and Live.
+The part that makes and sends the sounds was tested on a real PRO-800 over MIDI: 24 new sounds in a row all arrived and
+could be heard, and the preset in its memory stayed the same.
+
+Tested with the same synth in Logic Pro 12 and Ableton Live 12: new sounds, keeping finds and playing them again (the
+recordings sound the same), Auto on the bar, automation of Find, and opening a saved project, which sends the sound
+again. Recording automation works in Live only, see above. **Not yet tested:** following the knobs of a real PRO-800.
 
 Not in the plug-in, but in the web version: the test sequences, Morph and Drift.
 

@@ -37,10 +37,13 @@ Use one Total Recall for each synth. Two of them on the same synth would replace
   preset on the synth first**, then press Store.
 - If that preset is still the same when the project opens, the synth selects it again. That is exact.
 - If the preset was changed or erased since, Total Recall sends the stored values as MIDI CC. That is close, but not
-  exact: CC has 128 steps, and there is no CC for the unison pattern, tuning per note, arpeggiator mode and name. The
-  two envelope speeds are left out because the firmware reverses them. For this, MIDI CC Mode on the synth has to
-  include RX.
-- Behringer does not publish this protocol. The plug-in follows what others measured with firmware 1.4.6.
+  exact: CC has 128 steps, and there is no CC for the unison pattern, tuning per note, arpeggiator mode and name.
+  For this, MIDI CC Mode on the synth has to include RX.
+- A preset with Unison may sound louder and fuller after such a copy. Two presets on the test synth did so as soon as
+  the synth received any CC, also without this plug-in.
+- Behringer does not publish this protocol. The plug-in follows what others measured with firmware 1.4.6, except
+  for the envelope speeds (CC 62 and 72): others found them reversed, but on the PRO-800 used for testing, also with
+  1.4.6, they were not.
 
 ## Where to put it
 
@@ -55,7 +58,10 @@ answer back to the plug-in. Without that answer there is nothing to store.
 
 ## Status
 
-Tested with simulated synths, **not yet with a real JV-1080 or PRO-800**. Keep a backup of sounds you care about.
+Tested on 24 December 2026 with a real JV-1080 and PRO-800 on a MOTU Express 128, in Logic Pro 12 and Ableton Live 12:
+the sound comes back when the project opens. JV-1080 patches and performances were read back and are identical. A
+recalled PRO-800 preset sounds the same in a recording. The copy through MIDI CC comes close (on average about
+1 dB per half octave or less, for the six copies measured). Keep a backup of sounds you care about.
 
 ## Install
 

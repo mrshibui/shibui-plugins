@@ -189,7 +189,7 @@ static int testAudioUnit()
 
     for (AUParameter* p in unit.AUAudioUnit.parameterTree.allParameters)
         if ([p.displayName isEqualToString: @"Find"])
-            p.value = p.maxValue * 7.0f / 64.0f;   // an Audio Unit made with JUCE has this one from 0 to 1
+            p.value = p.maxValue * 7.0f / 64.0f;   // whatever range the Audio Unit reports
     failures += check (waitFor (5.0, [&] { return plays (synth, keptSound); }), "automation of Find sends find 7");
     failures += check (synth.unexpected() == 0, "nothing but control changes, and never the volume");
     return failures;

@@ -200,18 +200,18 @@ inline void select (Link& link, Bytes settings, std::uint32_t number)
 
 struct Controller { std::uint8_t position, cc, steps; };   // steps 0: a 16-bit value, otherwise a choice
 
-// Left out: the two envelope speeds, whose CC values are reversed in the firmware, and everything without a CC
-// (unison pattern, tuning per note, arpeggiator mode, name).
+// Left out: everything without a CC (unison pattern, tuning per note, arpeggiator mode, name). Others report that the
+// envelope speeds (62 and 72) are reversed; on a real PRO-800 with firmware 1.4.6 the CC value matched the stored one.
 constexpr Controller controllers[] {
     { 6, 8, 0 },   { 9, 9, 0 },   { 11, 10, 0 }, { 13, 11, 0 }, { 15, 12, 0 }, { 18, 13, 0 }, { 20, 14, 0 },   // oscillators
     { 22, 15, 0 }, { 25, 16, 0 }, { 27, 17, 0 }, { 29, 18, 0 }, { 31, 19, 0 }, { 34, 20, 0 }, { 36, 21, 0 },   // filter
     { 38, 22, 0 }, { 41, 23, 0 }, { 43, 24, 0 }, { 45, 25, 0 },                                                // amp
     { 47, 26, 0 }, { 50, 27, 0 }, { 52, 28, 0 }, { 54, 29, 0 }, { 57, 30, 0 }, { 59, 31, 0 }, { 61, 32, 0 },   // poly mod, LFO, glide, velocity
     { 63, 48, 2 }, { 65, 49, 2 }, { 66, 50, 2 }, { 67, 51, 2 }, { 68, 52, 2 }, { 69, 53, 2 },                  // wave shapes
-    { 70, 54, 2 }, { 71, 55, 2 }, { 73, 56, 2 }, { 74, 57, 6 }, { 75, 58, 2 }, { 77, 60, 3 }, { 78, 61, 2 },
+    { 70, 54, 2 }, { 71, 55, 2 }, { 73, 56, 2 }, { 74, 57, 6 }, { 75, 58, 2 }, { 77, 60, 3 }, { 78, 61, 2 }, { 79, 62, 2 },
     { 81, 63, 2 }, { 82, 65, 2 }, { 83, 66, 4 }, { 84, 67, 4 }, { 85, 68, 4 }, { 86, 69, 4 },
     { 87, 33, 0 }, { 90, 34, 0 }, { 92, 35, 0 }, { 94, 36, 0 }, { 97, 70, 2 },                                 // modulation
-    { 163, 37, 0 }, { 165, 39, 0 }, { 167, 40, 0 } };
+    { 163, 37, 0 }, { 165, 39, 0 }, { 167, 40, 0 }, { 170, 72, 2 } };
 constexpr Controller controllers110[] { { 190, 41, 0 } };
 constexpr Controller controllers111[] { { 193, 77, 2 }, { 194, 78, 4 }, { 195, 79, 2 }, { 196, 42, 0 } };
 

@@ -35,7 +35,7 @@ struct Parameter
 };
 
 // The web version sends "LFO to PW" as CC 75 and "LFO to filter" as CC 76. The manual and the measurements in
-// github.com/steinachim/pro800_manager_plugin have them the other way round, and so does this table.
+// github.com/steinachim/pro800_manager_plugin have them the other way round, and so do a real PRO-800 and this table.
 // Projects and favorites files are read and written by CC number, so a sound stays the same sound either way.
 inline constexpr std::array<Parameter, numKeys> parameters { {
     { "aFreq",     "Osc A frequency",       "FREQ",    8,  false, oscillators },

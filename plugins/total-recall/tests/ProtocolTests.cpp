@@ -154,11 +154,13 @@ static void testPro()
     const auto outcome = pro800::restore (link, sound);
     CHECK (! outcome.exact && synth.loaded == 143 && synth.presets == changed);
     const auto& data = sound.blocks[0].data;
-    CHECK (synth.controllers.size() == 61);   // every documented CC except master tune, volume and the envelope speeds
+    CHECK (synth.controllers.size() == 63);   // every documented CC except master tune and volume
     CHECK (synth.controllers[15] == (int) (pro800::wordAt (data, 22) >> 9));
     CHECK (synth.controllers[37] == (int) (pro800::wordAt (data, 163) >> 9));
     CHECK (synth.controllers[42] == (int) (pro800::wordAt (data, 196) >> 9));
-    CHECK (! synth.controllers.contains (62) && ! synth.controllers.contains (72) && ! synth.controllers.contains (7));
+    CHECK (synth.controllers[62] == (pro800::byteAt (data, 79) != 0 ? 64 : 0));   // envelope speeds, not reversed
+    CHECK (synth.controllers[72] == (pro800::byteAt (data, 170) != 0 ? 64 : 0));
+    CHECK (! synth.controllers.contains (7));
 
     // Emptied preset: the values are still sent.
     synth.presets.erase (143);

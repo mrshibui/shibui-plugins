@@ -8,7 +8,8 @@
 // Audio and MIDI pass through unchanged. The engine makes the sounds and talks to the synth.
 class RandomizerProcessor final : public juce::AudioProcessor,
                                   private juce::AudioProcessorParameter::Listener,
-                                  private juce::AsyncUpdater
+                                  private juce::AsyncUpdater,
+                                  private juce::Timer
 {
 public:
     RandomizerProcessor();
@@ -43,6 +44,7 @@ private:
     void parameterValueChanged (int index, float) override;
     void parameterGestureChanged (int, bool) override {}
     void handleAsyncUpdate() override;   // tells the host what changed
+    void timerCallback() override;       // lets go of Find
 
     randomizer::BarClock clock;
     juce::AudioParameterBool* newSound = nullptr;
@@ -50,6 +52,7 @@ private:
     juce::AudioParameterInt* find = nullptr;      // always shows which find is the current sound, or 0
     std::atomic<std::thread::id> showing;         // the thread that is setting a parameter to show it, not to use it
     std::atomic<bool> projectChanged { false };
+    bool holdsFind = false;
 
 public:
     RandomizerEngine engine;

@@ -33,6 +33,53 @@ jobs:
             "AudioUnit:MidiEffects/aumi,LpGd,Shbu"
           auval -v aumi TtRc Shbu
           build/plugins/total-recall/total_recall_host_test_artefacts/Release/total_recall_host_test --audio-unit
+          auval -v aumi KrLp Shbu
+          build/plugins/kringloop/kringloop_host_test_artefacts/Release/kringloop_host_test \
+            "AudioUnit:MidiEffects/aumi,KrLp,Shbu"
+          auval -v aumi Divs Shbu
+          build/plugins/divisi/divisi_host_test_artefacts/Release/divisi_host_test \
+            "AudioUnit:MidiEffects/aumi,Divs,Shbu"
+          auval -v aufx TpLp Shbu
+          build/plugins/tape-loop/tape_loop_host_test_artefacts/Release/tape_loop_host_test \
+            "AudioUnit:Effects/aufx,TpLp,Shbu"
+          auval -v aumi Cano Shbu
+          build/plugins/canon/canon_host_test_artefacts/Release/canon_host_test \
+            "AudioUnit:MidiEffects/aumi,Cano,Shbu"
+          auval -v aumi Adem Shbu
+          build/plugins/adem/adem_host_test_artefacts/Release/adem_host_test \
+            "AudioUnit:MidiEffects/aumi,Adem,Shbu"
+          auval -v aufx Dirg Shbu
+          build/plugins/dirigent/dirigent_host_test_artefacts/Release/dirigent_host_test \
+            "AudioUnit:Effects/aufx,Dirg,Shbu"
+          auval -v aumi Artc Shbu
+          build/plugins/articulation/articulation_host_test_artefacts/Release/articulation_host_test \
+            "AudioUnit:MidiEffects/aumi,Artc,Shbu"
+          auval -v aufx Bvrs Shbu
+          build/plugins/bevries/bevries_host_test_artefacts/Release/bevries_host_test \
+            "AudioUnit:Effects/aufx,Bvrs,Shbu"
+          auval -v aufx Kamr Shbu
+          build/plugins/kamer/kamer_host_test_artefacts/Release/kamer_host_test \
+            "AudioUnit:Effects/aufx,Kamr,Shbu"
+          auval -v aumi Schd Shbu
+          build/plugins/schaduw/schaduw_host_test_artefacts/Release/schaduw_host_test \
+            "AudioUnit:MidiEffects/aumi,Schd,Shbu"
+          auval -v aumi Harm Shbu
+          build/plugins/harmonie/harmonie_host_test_artefacts/Release/harmonie_host_test \
+            "AudioUnit:MidiEffects/aumi,Harm,Shbu"
+          auval -v aumi Stmm Shbu
+          build/plugins/stemming/stemming_host_test_artefacts/Release/stemming_host_test \
+            "AudioUnit:MidiEffects/aumi,Stmm,Shbu"
+          auval -v aufx Band Shbu
+          build/plugins/bandrecorder/bandrecorder_host_test_artefacts/Release/bandrecorder_host_test \
+            "AudioUnit:Effects/aufx,Band,Shbu"
+          auval -v aufx Rmpl Shbu
+          build/plugins/ruimteplan/ruimteplan_host_test_artefacts/Release/ruimteplan_host_test \
+            "AudioUnit:Effects/aufx,Rmpl,Shbu"
+          auval -v aumi Part Shbu
+          build/plugins/partituur/partituur_host_test_artefacts/Release/partituur_host_test \
+            "AudioUnit:MidiEffects/aumi,Part,Shbu"
+          auval -v aumi JvEd Shbu
+          build/plugins/jv1080-editor/jv1080_editor_host_test_artefacts/Release/jv1080_editor_host_test --audio-unit
           auval -v aumi P8Rn Shbu
           build/plugins/pro800-randomizer/pro800_randomizer_host_test_artefacts/Release/pro800_randomizer_host_test --audio-unit
           auval -v aumi Mrph Shbu
