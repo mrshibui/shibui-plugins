@@ -193,6 +193,11 @@ void Pro800Processor::setStateInformation (const void* data, int size)
     for (int i = 0; i < p8::numControls; ++i)
         if (const auto* v = values.getPropertyPointer (p8::controls[i].id))
             sound.values[(std::size_t) i] = *v;
+    // A VST3 host reads the values itself after this. Telling it again looks like a hand on the controls, and Live then
+    // switches the automation of the project off.
+    if (wrapperType != wrapperType_AudioUnit)
+        for (auto* p : parameters)
+            p->told = sound.values[(std::size_t) p->index];
     loaded = true;
     engine.load (s, sound);
 }

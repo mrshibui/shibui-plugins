@@ -316,7 +316,17 @@ static void testPlugin()
     const auto settings = plugin->engine.getSettings();
     plugin.reset();
     plugin = make();
+    struct Listener final : juce::AudioProcessorListener
+    {
+        void audioProcessorParameterChanged (juce::AudioProcessor*, int, float) override { ++told; }
+        void audioProcessorChanged (juce::AudioProcessor*, const ChangeDetails&) override {}
+        int told = 0;
+    } host;
+    plugin->addListener (&host);
     plugin->setStateInformation (state.getData(), (int) state.getSize());
+    pump();
+    CHECK (host.told == 0);                      // otherwise Live switches the automation off when a project opens
+    plugin->removeListener (&host);
     CHECK (plugin->engine.getSound() == after && plugin->engine.getSettings() == settings);
     std::mt19937 random (5);
     for (int i = 0; i < 300; ++i)                // damaged projects
