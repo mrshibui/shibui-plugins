@@ -1,7 +1,43 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Usage: loop_guard_host_test <path to .vst3, or an "AudioUnit:..." identifier>
 #include <juce_audio_utils/juce_audio_utils.h>
+#include <cstring>
 #include <iostream>
+
+// Gives every setting in a saved project an unknown name, so that the plug-in reads settings that are not there.
+static bool removeNames (juce::MemoryBlock& state)
+{
+    auto changed = false;
+    const auto rename = [&changed] (juce::MemoryBlock& block)
+    {
+        auto* bytes = static_cast<char*> (block.getData());
+        for (std::size_t i = 0; i + 4 <= block.getSize(); ++i)
+            if (std::memcmp (bytes + i, " id=", 4) == 0)
+            {
+                bytes[i + 2] = 'x';
+                changed = true;
+            }
+    };
+
+    if (const auto xml = juce::AudioProcessor::getXmlFromBinary (state.getData(), (int) state.getSize()))
+    {
+        for (auto* part : xml->getChildIterator())   // a VST3 host keeps the project as Base64 inside XML
+        {
+            juce::MemoryBlock inner;
+            if (! inner.fromBase64Encoding (part->getAllSubText()))
+                continue;
+            rename (inner);
+            part->deleteAllChildElements();
+            part->addTextElement (inner.toBase64Encoding());
+        }
+        juce::AudioProcessor::copyXmlToBinary (*xml, state);
+    }
+    else
+    {
+        rename (state);
+    }
+    return changed;
+}
 
 static int run (const juce::StringArray& args)
 {
@@ -29,6 +65,18 @@ static int run (const juce::StringArray& args)
     }
     std::cout << plugin->getPluginDescription().pluginFormatName << " " << plugin->getName()
               << ", MIDI out: " << plugin->producesMidi() << "\n";
+
+    // This program exports JUCE's symbols, as some hosts do. A plug-in that shares them crashes here.
+    juce::MemoryBlock project;
+    plugin->getStateInformation (project);
+    auto damaged = project;
+    if (! removeNames (damaged))
+    {
+        std::cout << "Found no settings in the saved project\n";
+        return 1;
+    }
+    plugin->setStateInformation (damaged.getData(), (int) damaged.getSize());
+    plugin->setStateInformation (project.getData(), (int) project.getSize());
 
     plugin->prepareToPlay (48000.0, 512);
     juce::AudioBuffer<float> audio (juce::jmax (2, plugin->getTotalNumOutputChannels()), 512);
