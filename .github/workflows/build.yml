@@ -58,6 +58,9 @@ jobs:
           auval -v aufx Kamr Shbu
           build/plugins/kamer/kamer_host_test_artefacts/Release/kamer_host_test \
             "AudioUnit:Effects/aufx,Kamr,Shbu"
+          auval -v aumi Schd Shbu
+          build/plugins/schaduw/schaduw_host_test_artefacts/Release/schaduw_host_test \
+            "AudioUnit:MidiEffects/aumi,Schd,Shbu"
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7
