@@ -133,6 +133,7 @@ double HumanizerProcessor::findBeat (int numSamples)
 void HumanizerProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();   // only the VST3 has an audio output, and it is silent
+    logicStart.align (*this, midi, audio.getNumSamples());
 
     const auto numSamples = audio.getNumSamples();
     const auto beat = findBeat (numSamples);
@@ -187,6 +188,7 @@ void HumanizerProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Mi
 void HumanizerProcessor::processBlockBypassed (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();
+    logicStart.align (*this, midi, audio.getNumSamples());
     if (! std::exchange (wasBypassed, true))
     {
         result.clear();

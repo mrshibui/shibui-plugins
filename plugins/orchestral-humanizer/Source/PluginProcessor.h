@@ -3,6 +3,7 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Humanizer.h"
+#include "LogicStart.h"
 
 // Starting points per section. They set the sliders and nothing else.
 struct SectionPreset
@@ -69,6 +70,7 @@ private:
     void newInstanceSeed (juce::uint64);
 
     Humanizer humanizer;
+    shibui::LogicStart logicStart;
     juce::MidiBuffer result;
     std::int64_t clock = 0;
     double freeBeat = 0.0, beatsPerSample = 0.0;
