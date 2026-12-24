@@ -10,6 +10,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | [Divisi](plugins/divisi) | Divides the chords you play over the sections of an orchestra |
 | [Tape Loop](plugins/tape-loop) | A long tape loop that wears out with every repeat |
 | [Canon](plugins/canon) | Repeats a melody later, higher, lower or mirrored, as extra voices |
+| [Adem](plugins/adem) | Draws swelling dynamics (CC 1 and CC 11) under your notes |
 
 ## Build
 
@@ -29,7 +30,7 @@ download a zip have to release the plug-in once. Each plug-in's README explains 
 ## Layout
 
 - `plugins/<name>/`: one folder per plug-in, with its own README and version number.
-- `shared/`: look and feel, and fonts.
+- `shared/`: look and feel, fonts, the correction of Logic's first notes, and the arc that plug-ins share.
 - `cmake/`, `scripts/`, `.github/`: build settings, signing, packaging and automatic builds.
 - `tests/`: tests that run without a host.
 

@@ -43,6 +43,9 @@ jobs:
           auval -v aumi Cano Shbu
           build/plugins/canon/canon_host_test_artefacts/Release/canon_host_test \
             "AudioUnit:MidiEffects/aumi,Cano,Shbu"
+          auval -v aumi Adem Shbu
+          build/plugins/adem/adem_host_test_artefacts/Release/adem_host_test \
+            "AudioUnit:MidiEffects/aumi,Adem,Shbu"
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7
