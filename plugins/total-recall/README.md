@@ -55,7 +55,11 @@ answer back to the plug-in. Without that answer there is nothing to store.
 
 ## Status
 
-Tested with simulated synths, **not yet with a real JV-1080 or PRO-800**. Keep a backup of sounds you care about.
+Tested on 24 December 2026 with a real JV-1080 and PRO-800 on a MOTU Express 128, in Logic Pro 12 and Ableton Live 12:
+the sound comes back when the project opens. JV-1080 patches and performances were read back and are identical. A
+recalled PRO-800 preset sounds the same in a recording. The copy through MIDI CC comes close (on average within 1 dB per
+half octave for five presets), but can differ clearly when the preset now on the synth has another envelope speed. Keep
+a backup of sounds you care about.
 
 ## Install
 
