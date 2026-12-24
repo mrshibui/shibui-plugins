@@ -2,12 +2,14 @@
 
 ![The plug-in window](screenshot.png)
 
-Notes that sit exactly on the grid make an orchestra sound like a machine. This plug-in moves every note a little and
-lets a whole section slowly pull ahead, fall back, swell and fade. It was made with Spitfire's BBC Symphony Orchestra
+Notes that sit exactly on the grid make an orchestra sound like a machine. This plug-in lets the whole orchestra slowly
+pull ahead and fall back by a few milliseconds, like players who listen to each other. It was made with Spitfire's BBC Symphony Orchestra
 in mind, and works with any instrument that takes MIDI.
 
 Choose a section to start from: **Strings**, **Woodwinds**, **Brass** or **Percussion**. The buttons only set the
-sliders. The values are starting points, so trust your ears.
+sliders. They are subtle on purpose: only Drift is on, 4 to 8 ms, and all sections move together. Nothing happens at
+random and nothing gets louder or softer. Libraries with real players already vary from note to note, and more on top
+soon sounds untidy. For dry or mechanical samples the other sliders are there, all at 0 to begin with.
 
 | Control | What it does |
 | --- | --- |
