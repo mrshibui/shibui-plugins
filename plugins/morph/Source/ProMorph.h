@@ -22,8 +22,14 @@ inline Controllers controllersOf (const recall::Bytes& preset)
     Controllers result;
     for (const auto& [cc, value] : recall::pro800::asControllers (preset))
         result[cc] = value;
+    for (const auto& c : recall::pro800::controllers)       // to the nearest step, because a morph always sends these
+        if (c.steps == 0)
+            result[c.cc] = std::min ((int) (recall::pro800::wordAt (preset, c.position) + 256) >> 9, 127);
     return result;
 }
+
+// Measured on firmware 1.4.6: the first controller after a preset with Unison makes it play more voices than it stored.
+inline bool hasUnison (const recall::Bytes& preset) { return recall::pro800::byteAt (preset, 82) != 0; }
 
 // There is no dependable controller for the speeds of the envelopes, so these stay as they are in A.
 inline bool envelopeSpeedDiffers (const recall::Bytes& a, const recall::Bytes& b)

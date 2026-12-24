@@ -160,6 +160,9 @@ MorphEngine::View MorphEngine::getView() const
             v.note += ", no voice has to change on the way";
         if (settings.synth == SynthType::pro800 && morph::pro::envelopeSpeedDiffers (sides()[0]->blocks[0].data, sides()[1]->blocks[0].data))
             v.note += ". Envelope speed stays as in A";
+        if (settings.synth == SynthType::pro800
+            && (morph::pro::hasUnison (sides()[0]->blocks[0].data) || morph::pro::hasUnison (sides()[1]->blocks[0].data)))
+            v.note += ". Unison sounds different from the preset";
     }
     return v;
 }

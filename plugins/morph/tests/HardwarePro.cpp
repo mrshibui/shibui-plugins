@@ -6,8 +6,12 @@
 //   morph_hardware_pro <port to synth> <port from synth> <channel> <command>...
 //     info                        what is selected, and how the synth is set (reads only)
 //     list <from> <to>            presets, counted from A00 as 0 (reads only)
+//     preset <n>                  load a preset
+//     cc <n> <value>              one controller
+//     raw <preset>                the exact stored values of the oscillators (reads only)
 //     note <n>                    a note of 1.2 seconds with the sound that is there
 //     pair <a> <b> <note>         store two presets as A and B, and play each as preset and as end of the morph
+//     each <preset> <note>        send a preset to itself, one controller at a time, with a note after each
 //     hold <a> <b> <seconds>      hold a chord during a morph from A to B
 #include "MorphEngine.h"
 
@@ -179,11 +183,57 @@ int main (int argc, char** argv)
             }
             if (command == "note")
             {
-                synth.play (next(), "as it is");
+                const auto n = next();
+                synth.play (n, "n" + juce::String (i));
                 continue;
             }
             if (! before)
                 before = synth.selected();
+            if (command == "preset")
+            {
+                synth.select ((std::uint32_t) next());
+                continue;
+            }
+            if (command == "cc")
+            {
+                const auto cc = next();
+                notes->sendMessageNow (juce::MidiMessage::controllerEvent (synth.channel, cc, next()));
+                pause (0.05);
+                continue;
+            }
+            if (command == "raw")
+            {
+                const auto number = (std::uint32_t) next();
+                const auto data = synth.read (number);
+                juce::String text (pro::presetLabel (number));
+                for (const auto& c : pro::controllers)
+                    if (c.steps == 0)
+                        text << "  " << (int) c.cc << ":" << juce::String (pro::wordAt (data, c.position) / 512.0, 3);
+                log (text + "  modes " + juce::String ((int) pro::byteAt (data, 77)) + "/" + juce::String ((int) pro::byteAt (data, 78)));
+                continue;
+            }
+            if (command == "each")
+            {
+                const auto number = (std::uint32_t) next();
+                const auto note = next();
+                const auto data = synth.read (number);
+                synth.select (number);
+                const auto brief = [&] (const juce::String& what)
+                {
+                    log ("NOTE " + what);
+                    synth.on (note);  pause (0.45);
+                    synth.off (note); pause (0.3);
+                };
+                brief ("preset");
+                brief ("preset again");
+                for (const auto& [cc, value] : morph::pro::controllersOf (data))
+                {
+                    notes->sendMessageNow (juce::MidiMessage::controllerEvent (synth.channel, cc, value));
+                    pause (0.05);
+                    brief ("cc " + juce::String (cc) + " = " + juce::String (value));
+                }
+                continue;
+            }
             if (command == "pair" || command == "hold")
             {
                 const auto a = (std::uint32_t) next(), b = (std::uint32_t) next();

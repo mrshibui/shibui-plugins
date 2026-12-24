@@ -54,6 +54,8 @@ Good to know:
 - In a performance, the JV-1080 can use the effects of the performance instead of those of the patch. Those do not morph.
 - **PRO-800:** controllers have 128 steps, so a slow filter sweep with much resonance can be heard as steps. The envelope
   speeds and everything without a controller stay as in A. MIDI CC Mode has to include RX.
+- **PRO-800 with Unison:** the synth plays more voices as soon as it gets a controller, so such a preset becomes louder and
+  thicker than it was stored. That is the synth itself (firmware 1.4.6), and also happens without Morph.
 
 ## How fast
 
