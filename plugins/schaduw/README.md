@@ -60,6 +60,10 @@ VST3 has no MIDI effect type, so in Live the plug-in is an instrument without so
 
 Leave **PLAYS** on *Shadow only*: Live merges all MIDI channels of a plug-in into one.
 
+## Tested
+
+In Logic Pro 12 and Ableton Live 12, on a Mac with Apple Silicon.
+
 ## Install
 
 See [INSTALL.txt](INSTALL.txt), which is also in the download.
