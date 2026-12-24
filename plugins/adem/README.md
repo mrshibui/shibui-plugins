@@ -69,6 +69,11 @@ VST3 has no MIDI effect type, so in Live the plug-in is an instrument without so
 
 Use a recent version of Live 11 or 12. Older versions did not pass on controllers from VST3 plug-ins.
 
+## Tested
+
+In Logic Pro 12 and Ableton Live 12, on a Mac with Apple Silicon. Not tested with BBC Symphony Orchestra itself.
+Orchestral Humanizer is not released yet.
+
 ## Install
 
 See [INSTALL.txt](INSTALL.txt), which is also in the download.
