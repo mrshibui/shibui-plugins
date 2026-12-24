@@ -42,7 +42,7 @@ Only **Save** changes the memory of the synth. Loading and sending replace the s
 
 - **Logic Pro:** choose the parameter under the plug-in's name on the track, or choose Touch or Latch and move the
   control in the window.
-- **Ableton Live:** unfold the device, press **Configure** and move the controls that you want to automate.
+- **Ableton Live:** press record and move the control in the window.
 - Only the latest value of a control is sent, so fast automation does not lag behind.
 
 ## Where to put it
@@ -54,7 +54,7 @@ unchanged.
 - **Ableton Live:** an audio effect after your External Instrument: Plug-Ins > VST3 > Shibui.
 
 Keep it to one plug-in at a time that sends sounds to the same PRO-800. [Total Recall](../total-recall), the
-[Pro-800 Randomizer](../pro800-randomizer) and this one would overwrite each other's sound.
+[Pro-800 Randomizer](../pro800-randomizer), [Morph](../morph) and this one would overwrite each other's sound.
 
 ## Status
 
