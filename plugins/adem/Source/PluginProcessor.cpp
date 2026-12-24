@@ -103,6 +103,7 @@ Breather::Settings AdemProcessor::readSettings() const
 void AdemProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();   // only the VST3 has an audio output, and it is silent
+    logicStart.align (*this, midi, audio.getNumSamples());
 
     if (std::exchange (wasBypassed, false))
     {
@@ -142,9 +143,10 @@ void AdemProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuf
     }
 }
 
-void AdemProcessor::processBlockBypassed (juce::AudioBuffer<float>& audio, juce::MidiBuffer&)
+void AdemProcessor::processBlockBypassed (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();
+    logicStart.align (*this, midi, audio.getNumSamples());
     wasBypassed = true;      // the MIDI passes as it is
     shown.sounding = false;
 }

@@ -4,6 +4,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Breather.h"
 #include "Follower.h"
+#include "LogicStart.h"
 
 // Starting points. They set the shape of the swell and leave the ranges of the controllers alone.
 struct ShapePreset
@@ -81,6 +82,7 @@ private:
     std::atomic<float>*length, *peak, *velocity, *fade, *everyNote, *repeat, *keyswitches;
     struct RangeParameters { std::atomic<float>*on, *low, *high; };
     std::array<RangeParameters, Breather::numControllers> ranges;
+    shibui::LogicStart logicStart;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AdemProcessor)
 };
