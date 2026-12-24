@@ -17,6 +17,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | [Kamer](plugins/kamer) | Puts a dry sound in an old room or plays it through an old loudspeaker |
 | [Schaduw](plugins/schaduw) | Lays a second instrument softly under your melody |
 | [Harmonie](plugins/harmonie) | Puts fitting chords under your melody |
+| [Stemming](plugins/stemming) | Plays synths and samplers in meantone, just and other tunings |
 
 ## Build
 

@@ -64,6 +64,9 @@ jobs:
           auval -v aumi Harm Shbu
           build/plugins/harmonie/harmonie_host_test_artefacts/Release/harmonie_host_test \
             "AudioUnit:MidiEffects/aumi,Harm,Shbu"
+          auval -v aumi Stmm Shbu
+          build/plugins/stemming/stemming_host_test_artefacts/Release/stemming_host_test \
+            "AudioUnit:MidiEffects/aumi,Stmm,Shbu"
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7
