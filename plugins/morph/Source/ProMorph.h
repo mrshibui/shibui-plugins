@@ -17,6 +17,9 @@ namespace morph::pro
 
 using Controllers = std::map<int, int>;
 
+// The envelope speeds. Total Recall sends them, but Morph was only tested without: they stay as they are in A.
+constexpr int filterEnvelopeSpeed = 62, ampEnvelopeSpeed = 72;
+
 inline Controllers controllersOf (const recall::Bytes& preset)
 {
     Controllers result;
@@ -25,13 +28,14 @@ inline Controllers controllersOf (const recall::Bytes& preset)
     for (const auto& c : recall::pro800::controllers)       // to the nearest step, because a morph always sends these
         if (c.steps == 0)
             result[c.cc] = std::min ((int) (recall::pro800::wordAt (preset, c.position) + 256) >> 9, 127);
+    result.erase (filterEnvelopeSpeed);
+    result.erase (ampEnvelopeSpeed);
     return result;
 }
 
 // Measured on firmware 1.4.6: the first controller after a preset with Unison makes it play more voices than it stored.
 inline bool hasUnison (const recall::Bytes& preset) { return recall::pro800::byteAt (preset, 82) != 0; }
 
-// There is no dependable controller for the speeds of the envelopes, so these stay as they are in A.
 inline bool envelopeSpeedDiffers (const recall::Bytes& a, const recall::Bytes& b)
 {
     using recall::pro800::byteAt;

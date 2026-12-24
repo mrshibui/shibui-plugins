@@ -2,6 +2,7 @@
 #pragma once
 
 #include <juce_audio_utils/juce_audio_utils.h>
+#include "LogicStart.h"
 #include "MorphEngine.h"
 
 // Audio and MIDI pass through unchanged. The engine keeps the sounds and talks to the synth.
@@ -19,7 +20,7 @@ public:
     using juce::AudioProcessor::processBlock;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     using juce::AudioProcessor::processBlockBypassed;
-    void processBlockBypassed (juce::AudioBuffer<float>&, juce::MidiBuffer&) override {}
+    void processBlockBypassed (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi) override { logicStart.align (*this, midi, audio.getNumSamples()); }
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
@@ -52,6 +53,7 @@ private:
     std::atomic<bool> projectChanged { false };
     bool wasMoving = false;
     double rate = 48000.0;
+    shibui::LogicStart logicStart;
 
 public:
     juce::AudioParameterFloat* position = nullptr;

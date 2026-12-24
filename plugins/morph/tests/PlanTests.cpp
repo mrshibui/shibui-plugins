@@ -159,6 +159,7 @@ static void testPro()
     for (int round = 0; round < 3000; ++round)
     {
         auto a = pro::controllersOf (sounds::proPreset ("One", random())), b = pro::controllersOf (sounds::proPreset ("Two", random()));
+        CHECK (a.count (62) == 0 && a.count (72) == 0);   // the envelope speeds
         const auto glides = random() % 2 == 0;
         const auto plan = pro::makePlan (a, b, glides);
         for (const auto side : { 0, 1 })

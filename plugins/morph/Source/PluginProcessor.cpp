@@ -48,8 +48,9 @@ bool MorphProcessor::isBusesLayoutSupported (const BusesLayout& layout) const
    #endif
 }
 
-void MorphProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer&)
+void MorphProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
+    logicStart.align (*this, midi, audio.getNumSamples());
     if (isNonRealtime())   // a synth cannot play faster than real time
         return;
 
