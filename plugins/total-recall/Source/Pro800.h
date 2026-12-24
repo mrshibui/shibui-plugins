@@ -229,12 +229,12 @@ inline std::vector<std::pair<std::uint8_t, std::uint8_t>> asControllers (const B
     };
     addAll (controllers);
 
-    const auto target = byteAt (data, 76);   // LFO destination, one bit per choice
+    const auto target = byteAt (data, 76);   // LFO destination, one bit per choice; 0x20 (amp) was checked on a real PRO-800
     add (74, (target & 1) != 0 ? 64 : 0);    // frequency
     add (75, (target & 2) != 0 ? 64 : 0);    // filter
     add (76, (target & 4) != 0 ? 64 : 0);    // pulse width
     const auto oscillators = target & 0x18;
-    add (59, (target & 0x40) != 0 ? 99 : oscillators == 0x08 ? 33 : oscillators == 0x10 ? 66 : 0);
+    add (59, (target & 0x20) != 0 ? 99 : oscillators == 0x08 ? 33 : oscillators == 0x10 ? 66 : 0);
 
     const auto version = byteAt (data, 5);
     if (version >= 110) addAll (controllers110);

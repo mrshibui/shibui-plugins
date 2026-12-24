@@ -1,4 +1,4 @@
-set(TOTAL_RECALL_VERSION 0.1.0)
+set(TOTAL_RECALL_VERSION 0.1.1)
 set(TOTAL_RECALL_SOURCES
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp

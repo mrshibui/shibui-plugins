@@ -161,6 +161,13 @@ static void testPro()
     CHECK (synth.controllers[62] == (pro800::byteAt (data, 79) != 0 ? 64 : 0));   // envelope speeds, not reversed
     CHECK (synth.controllers[72] == (pro800::byteAt (data, 170) != 0 ? 64 : 0));
     CHECK (! synth.controllers.contains (7));
+    for (const auto& [bits, value] : { std::pair (0x00, 0), { 0x08, 33 }, { 0x10, 66 }, { 0x18, 0 }, { 0x20, 99 }, { 0x40, 0 } })   // LFO target
+    {
+        auto other = data;
+        pro800::setByteAt (other, 76, (unsigned) bits);
+        for (const auto& [cc, sent] : pro800::asControllers (other))
+            CHECK (cc != 59 || sent == value);
+    }
 
     // Emptied preset: the values are still sent.
     synth.presets.erase (143);

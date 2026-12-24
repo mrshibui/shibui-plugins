@@ -1,4 +1,4 @@
-set(MORPH_VERSION 0.1.0)
+set(MORPH_VERSION 0.1.1)
 
 # The plug-in reaches the synth through CoreMIDI, so it is macOS only for now.
 if(NOT APPLE)
