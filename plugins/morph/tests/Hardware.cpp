@@ -7,6 +7,7 @@
 //     pair <bank> <n> <bank> <n>               store these as A and B, and check the synth at every stage, at each speed
 //     notes <bank> <n> <bank> <n> <seconds>    hold a chord on channel 1 during a morph from A to B
 //     stream <bank> <n> <bank> <n>             a note every 50 ms while it morphs 4 times in 4 seconds, at speed Fast
+//     system                                   show the system settings (reads only)
 //     on <note>, off <note>, wait <ms>         a note on channel 1
 //     byte <position> <value>                  one value of the patch, counted from the start of the common part
 #include "Jv1080.h"
@@ -241,6 +242,15 @@ int main (int argc, char** argv)
                 done = true;
                 player.join();
                 s.arrives (1.0, juce::String (sent) + " notes in between");
+            }
+            else if (command == "system")
+            {
+                auto link = synth.open();
+                const auto data = jv::read (link, synth.device, { 0, 0x28 });
+                juce::String line;
+                for (std::size_t n = 0; n < data.size(); ++n)
+                    line << juce::String::toHexString ((int) n) << ":" << (int) data[n] << " ";
+                log (line);
             }
             else if (command == "on")
             {
