@@ -39,6 +39,8 @@ Use one Total Recall for each synth. Two of them on the same synth would replace
 - If the preset was changed or erased since, Total Recall sends the stored values as MIDI CC. That is close, but not
   exact: CC has 128 steps, and there is no CC for the unison pattern, tuning per note, arpeggiator mode and name.
   For this, MIDI CC Mode on the synth has to include RX.
+- A preset with Unison may sound louder and fuller after such a copy. Two presets on the test synth did so as soon as
+  the synth received any CC, also without this plug-in.
 - Behringer does not publish this protocol. The plug-in follows what others measured with firmware 1.4.6, except
   for the envelope speeds (CC 62 and 72): others found them reversed, but on the PRO-800 used for testing, also with
   1.4.6, they were not.
