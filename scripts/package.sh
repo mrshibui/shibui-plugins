@@ -38,4 +38,5 @@ version() { sed -n "s/^set($2 \(.*\))/\1/p" "plugins/$1/CMakeLists.txt"; }   # v
 
 package midi-loop-guard "MIDI Loop Guard" MidiLoopGuard "$(version midi-loop-guard LOOP_GUARD_VERSION)"
 package kringloop "Kringloop" Kringloop "$(version kringloop KRINGLOOP_VERSION)"
+package divisi "Divisi" Divisi "$(version divisi DIVISI_VERSION)"
 package tape-loop "Tape Loop" TapeLoop "$(version tape-loop TAPE_LOOP_VERSION)"

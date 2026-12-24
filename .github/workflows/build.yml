@@ -34,6 +34,9 @@ jobs:
           auval -v aumi KrLp Shbu
           build/plugins/kringloop/kringloop_host_test_artefacts/Release/kringloop_host_test \
             "AudioUnit:MidiEffects/aumi,KrLp,Shbu"
+          auval -v aumi Divs Shbu
+          build/plugins/divisi/divisi_host_test_artefacts/Release/divisi_host_test \
+            "AudioUnit:MidiEffects/aumi,Divs,Shbu"
           auval -v aufx TpLp Shbu
           build/plugins/tape-loop/tape_loop_host_test_artefacts/Release/tape_loop_host_test \
             "AudioUnit:Effects/aufx,TpLp,Shbu"
