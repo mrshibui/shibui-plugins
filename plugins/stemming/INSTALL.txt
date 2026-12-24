@@ -1,0 +1,17 @@
+Stemming - installation (macOS 11 or later)
+
+1. Copy the plug-in you need. In Finder choose Go > Go to Folder and paste the folder name.
+   Logic Pro:     "Stemming.component"  to  ~/Library/Audio/Plug-Ins/Components
+   Ableton Live:  "Stemming.vst3"       to  ~/Library/Audio/Plug-Ins/VST3
+
+2. The plug-in is free and not notarised by Apple, so macOS blocks it the first time. Release it
+   in one of two ways:
+   - Open Logic or Live, let macOS show its warning, then go to
+     System Settings > Privacy & Security and click "Open Anyway".
+   - Or run one of these lines in Terminal:
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"Stemming.component"
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"Stemming.vst3"
+
+3. Restart Logic or Live.
+
+Source code and manual: https://github.com/mrshibui/shibui-plugins
