@@ -170,6 +170,18 @@ static void testPro()
     DirectLink nobody (nullptr);
     CHECK (throws<NoReply> ([&] { pro800::restore (nobody, sound); }));
 
+    // A real PRO-800 pads many presets with zeros. The padding is kept, so that an unchanged preset is still recognised.
+    auto padded = SimulatedPro::preset ("Nasal Bass", 57);
+    pro800::setByteAt (padded, 5, 109);
+    padded.resize (210, 0);
+    synth.presets[57] = padded;
+    synth.select (57);
+    const auto paddedSound = pro800::capture (link);
+    CHECK (paddedSound.name == "Nasal Bass" && paddedSound.blocks[0].data == padded);
+    synth.select (7);
+    CHECK (pro800::restore (link, paddedSound).exact && synth.loaded == 57);
+    CHECK (! pro800::isPresetData (Bytes (padded.begin(), padded.begin() + 100)) && ! pro800::isPresetData (Bytes (300, 109)));
+
     auto broken = sound;
     broken.blocks[0].address = 510;
     DirectLink unused (&synth);
