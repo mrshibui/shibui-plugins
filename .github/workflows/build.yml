@@ -52,6 +52,9 @@ jobs:
           auval -v aumi Artc Shbu
           build/plugins/articulation/articulation_host_test_artefacts/Release/articulation_host_test \
             "AudioUnit:MidiEffects/aumi,Artc,Shbu"
+          auval -v aufx Bvrs Shbu
+          build/plugins/bevries/bevries_host_test_artefacts/Release/bevries_host_test \
+            "AudioUnit:Effects/aufx,Bvrs,Shbu"
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7

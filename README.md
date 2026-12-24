@@ -13,6 +13,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | [Adem](plugins/adem) | Draws swelling dynamics (CC 1 and CC 11) under your notes |
 | [Dirigent](plugins/dirigent) | Draws one arc of tension that Adem and Orchestral Humanizer follow |
 | [Articulation](plugins/articulation) | Chooses legato, long, short or pizzicato from the way you play |
+| [Bevries](plugins/bevries) | Holds a moment of your sound as an endless cloud |
 
 ## Build
 
