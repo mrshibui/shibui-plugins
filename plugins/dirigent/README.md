@@ -4,7 +4,7 @@
 
 Every section can breathe on its own and the orchestra still sounds like separate tracks. Dirigent (Dutch for
 *conductor*) gives them one line to follow. You draw the tension of the whole song: where it is calm, where it builds
-and where the climax is. [Adem](../adem) and [Orchestral Humanizer](../orchestral-humanizer) follow that arc on every
+and where the climax is. [Adem](../adem) and Orchestral Humanizer follow that arc on every
 track, so the orchestra grows and relaxes together.
 
 Dirigent makes no sound and leaves the audio alone.
