@@ -25,6 +25,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | [JV-1080 Editor](plugins/jv1080-editor) | Edits the sounds of a Roland JV-1080, with automation for every control |
 | [Pro-800 Randomizer](plugins/pro800-randomizer) | Finds new sounds for the Behringer PRO-800 while your project plays |
 | [Pro-800 Editor](plugins/pro800-editor) | Edits the sounds of a Behringer PRO-800, with automation for every control |
+| [Morph](plugins/morph) | Morphs a Roland JV-1080 or Behringer PRO-800 from one sound to another, in time with your project |
 
 ## Build
 
