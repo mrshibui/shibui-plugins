@@ -74,13 +74,12 @@ static void testJv()
             {
                 CHECK (get (now, on (t)) == get (before, on (t)));
                 auto changes = false;
-                for (int o : { 1, 2, 3, 4, 5, 6, 7, 9, jv::filterType, jv::toneOut })
-                    changes = changes || get (now, cell (t, o)) != get (before, cell (t, o));
-                if (get (now, on (t)) != 0 && changes)   // only when nobody hears it
+                if (get (now, cell (t, jv::filterType)) != get (before, cell (t, jv::filterType)))
+                    changes = true;
+                if (get (now, on (t)) != 0 && changes)   // a sounding note would click
                     CHECK (get (now, cell (t, jv::toneLevel)) == 0 && get (before, cell (t, jv::toneLevel)) == 0);
-                const auto cents = [t] (const Image& i) { return 100 * get (i, cell (t, jv::coarse)) + get (i, cell (t, jv::fine)); };
-                if (glides && std::abs (cents (now) - cents (before)) > 25)
-                    CHECK (false);
+                CHECK (std::abs (get (now, cell (t, jv::fine)) - get (before, cell (t, jv::fine))) <= 1);   // a sounding note follows this
+                CHECK (! glides || std::abs (get (now, cell (t, jv::coarse)) - get (before, cell (t, jv::coarse))) <= 1);
             }
             before = now;
         }
@@ -94,6 +93,13 @@ static void testJv()
     const auto middle = fade.at (0.5);
     for (int t = 0; t < 4; ++t)
         CHECK (get (middle, cell (t, jv::toneLevel)) > 60);
+    const auto start = fade.at (0.0), end = fade.at (1.0);
+    for (int step = 0; step <= 20; ++step)   // two voices of the same loudness keep the same power together: the square of the level
+    {
+        const auto image = fade.at (step / 20.0);
+        const auto gain = [&] (int t) { const auto top = std::max (get (start, cell (t, jv::toneLevel)), get (end, cell (t, jv::toneLevel))); return std::pow (get (image, cell (t, jv::toneLevel)) / (double) top, 2.0); };
+        CHECK (std::abs (gain (0) * gain (0) + gain (2) * gain (2) - 1.0) < 0.03);
+    }
 
     // Four tones each: one by one, so that three tones always sound.
     const auto full = jv::makePlan (sounds::jvPatch (3, 15), sounds::jvPatch (4, 15), false);

@@ -17,9 +17,7 @@ enum class Law
     glide,      // a straight line
     jump,       // from A to B at one moment
     viaZero,    // to a neutral value first, then on to B: for a depth whose destination changes on the way
-    level,      // a loudness: fades and dips, see below
-    coarse,     // from and to are cents; this lane holds the whole semitones, the lane `fine` the rest
-    fine
+    level       // a loudness: fades and dips, see below
 };
 
 enum class Fade { none, in, out };
@@ -32,6 +30,7 @@ struct Lane
     double at = 0.5;              // the moment of a jump, or of the neutral value
     int neutral = 0;
     Fade fade = Fade::none;       // level only: this voice exists on one side only
+    bool squared = false;         // level only: the loudness goes with the square of the value
     double dip = 0.0;             // level only: silent around `at`, over this distance to both sides
 };
 
@@ -57,16 +56,11 @@ inline int valueAt (const Lane& l, double p)
         case Law::level:
         {
             // Two voices that cross fade keep the same power together.
-            const auto level = l.fade == Fade::in ? l.to * std::sin (p * quarterTurn)
-                             : l.fade == Fade::out ? l.from * std::cos (p * quarterTurn)
+            const auto curve = [&] (double gain) { return l.squared ? std::sqrt (std::max (0.0, gain)) : gain; };
+            const auto level = l.fade == Fade::in ? l.to * curve (std::sin (p * quarterTurn))
+                             : l.fade == Fade::out ? l.from * curve (std::cos (p * quarterTurn))
                              : line (l.from, l.to, p);
             return round (level * dipGain (p, l.at, l.dip));
-        }
-        case Law::coarse:  return round (line (l.from, l.to, p) / 100.0) + l.neutral;
-        case Law::fine:
-        {
-            const auto cents = line (l.from, l.to, p);
-            return std::clamp (round (cents - 100.0 * std::floor (cents / 100.0 + 0.5)), -50, 50) + l.neutral;
         }
     }
     return l.from;

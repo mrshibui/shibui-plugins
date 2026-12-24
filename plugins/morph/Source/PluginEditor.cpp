@@ -70,7 +70,7 @@ MorphEditor::MorphEditor (MorphProcessor& p)
     sendOnOpen.setTooltip ("Sends the sound to the synth when the project opens.");
     send.setTooltip ("Sends the whole sound again, for example after you chose another sound on the synth.");
     moves.setTooltip ("With the song: from A to B and back, always the same at the same bar.");
-    pitch.setTooltip ("For tones or oscillators with another tuning in B: jump at a silent moment, or glide like a portamento.");
+    pitch.setTooltip ("For tones or oscillators with another tuning in B: change at one moment, or bit by bit. On the JV-1080 a held note keeps its semitone.");
     speed.setTooltip ("Calm leaves more room for notes. Fast makes quick morphs smoother.");
     unit.setTooltip ("On the JV-1080: System, MIDI, Unit number. The factory setting is 17.");
 

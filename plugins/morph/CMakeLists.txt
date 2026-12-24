@@ -53,7 +53,7 @@ target_include_directories(morph_tests PRIVATE Source ${MORPH_PORTS})
 add_test(NAME morph COMMAND morph_tests)
 
 # The engine with simulated synths behind virtual MIDI ports (about a minute), and the window as a PNG for the README.
-foreach(program engine_tests preview)
+foreach(program engine_tests preview hardware)
     set(target morph_${program})
     juce_add_console_app(${target} PRODUCT_NAME ${target})
     target_compile_definitions(${target} PRIVATE JucePlugin_Name="Morph" JucePlugin_IsMidiEffect=1)
@@ -62,6 +62,7 @@ foreach(program engine_tests preview)
 endforeach()
 shibui_configure_plugin(morph_engine_tests SOURCES ${MORPH_SOURCES} tests/EngineTests.cpp)
 shibui_configure_plugin(morph_preview SOURCES ${MORPH_SOURCES} tests/Preview.cpp)
+shibui_configure_plugin(morph_hardware SOURCES ${MORPH_SOURCES} tests/Hardware.cpp)   # for a real JV-1080, by hand
 add_test(NAME morph_engine COMMAND morph_engine_tests)
 
 # Loads the finished plug-ins the way a host does, with a simulated JV-1080.

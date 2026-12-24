@@ -3,7 +3,11 @@
 //
 // A patch has four tones. A tone that A uses and B does not (or the other way round) is a separate voice: it fades. So
 // the tones of B are moved to places that A leaves free where possible, and the whole patch then cross fades. A tone
-// that both use glides, and when something in it cannot glide, such as its wave, it dips to silence for a moment.
+// that both use glides, and what cannot glide, such as its wave, changes at one moment.
+//
+// Measured on a real JV-1080: a sounding note follows levels, cutoff, resonance, filter type, pan, sends, fine tuning and
+// the effects at once. It keeps the wave, gain, FXM, coarse tuning, key follow, output and structure that it began with.
+// So only another filter type needs a moment of silence. The loudness goes with the square of a level.
 #pragma once
 
 #include "Lanes.h"
@@ -45,7 +49,7 @@ inline bool usesEfx (const Patch& p)
 
 inline bool pitchDiffers (const Patch& a, const Patch& b, int tone) { return at (a, tone, coarse) != at (b, tone, coarse) || at (a, tone, pitchFollow) != at (b, tone, pitchFollow); }
 
-// What cannot glide, and is heard as a click or another sound: wave, gain, FXM, delay mode, filter type, output.
+// What cannot glide and makes another voice: wave, gain, FXM, delay mode, filter type, output.
 constexpr int hardOffsets[] { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x09, filterType, toneOut };
 
 inline bool changesHard (const Patch& a, const Patch& b, int tone, bool pitchGlides)
@@ -155,13 +159,8 @@ inline Plan makePlan (const Patch& a, const Patch& original, bool pitchGlides)
     guard (reverbType, reverbLevel, reverbLevel);
     for (int t = 0; t < 4; ++t)
     {
-        for (int o : hardOffsets)
-            guard (toneStart (t) + o, levelOf (t), levelOf (t));
-        if (! pitchGlides)
-            for (int o : { coarse, pitchFollow })
-                guard (toneStart (t) + o, levelOf (t), levelOf (t));
-        if (structureOf (a, t / 2) != 0 || structureOf (b, t / 2) != 0)
-            guard (structure + t, levelOf (t / 2 * 2), levelOf (t / 2 * 2 + 1));   // structure and booster of each pair
+        const auto joined = structureOf (a, t / 2) != 0 || structureOf (b, t / 2) != 0;   // then the filter works on both
+        guard (toneStart (t) + filterType, levelOf (t), levelOf (joined ? t ^ 1 : t));
     }
 
     //==============================================================================
@@ -174,8 +173,10 @@ inline Plan makePlan (const Patch& a, const Patch& original, bool pitchGlides)
     for (int t = 0; t < 4; ++t)
     {
         const auto together = pairTogether[(std::size_t) t / 2];
-        dips[(std::size_t) t] = together ? isOn (a, t) || isOn (b, t) : isOn (a, t) && isOn (b, t) && changesHard (a, b, t, pitchGlides);
-        moment[(std::size_t) t] = together && t % 2 != 0 ? moment[(std::size_t) t - 1] : (together || dips[(std::size_t) t] ? moments++ : -1);
+        const auto changes = isOn (a, t) && isOn (b, t) && changesHard (a, b, t, pitchGlides);
+        const auto otherFilter = [&] (int i) { return isOn (a, i) && isOn (b, i) && at (a, i, filterType) != at (b, i, filterType); };
+        dips[(std::size_t) t] = otherFilter (t) || (together && otherFilter (t ^ 1));
+        moment[(std::size_t) t] = together && t % 2 != 0 ? moment[(std::size_t) t - 1] : (together || changes ? moments++ : -1);
     }
     for (int t = 0; t < 4; ++t)
         if (moment[(std::size_t) t] >= 0)
@@ -266,6 +267,7 @@ inline Plan makePlan (const Patch& a, const Patch& original, bool pitchGlides)
         // On from the start, also when it is still silent: a chord that is held during the morph then has this tone too.
         plan.start[(std::size_t) base] = onA || onB ? 1 : 0;
         auto level = lane (base + toneLevel, Law::level, moves);
+        level.squared = true;
         level.fade = onA == onB ? Fade::none : onB ? Fade::in : Fade::out;
         level.dip = dips[(std::size_t) t] ? dipWidth (moments) : 0.0;
         if (onA || onB)
@@ -319,19 +321,7 @@ inline Plan makePlan (const Patch& a, const Patch& original, bool pitchGlides)
                     jump (cell, moves);
                     break;
 
-                case coarse:
-                case fine:
-                    if (pitchJumps)
-                        jump (cell, moves);
-                    else
-                    {
-                        const auto cents = [&] (const Patch& p) { return (at (p, t, coarse) - 48) * 100 + at (p, t, fine) - 50; };
-                        auto l = lane (cell, o == coarse ? Law::coarse : Law::fine, 0.5, o == coarse ? 48 : 50);
-                        l.from = cents (a);
-                        l.to = cents (b);
-                        plan.add (l);
-                    }
-                    break;
+                case coarse:        // each new note takes the semitone of that moment; `fine` glides, also in a held note
                 case pitchFollow:
                     plan.add (lane (cell, pitchJumps ? Law::jump : Law::glide, moves));
                     break;

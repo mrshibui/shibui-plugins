@@ -27,7 +27,7 @@ static bool waitFor (double seconds, Done done)
 }
 static void pause (double seconds) { waitFor (seconds, [] { return false; }); }
 
-// A JV-1080 that also notices when a tone changes its wave while it can be heard, and how busy the cable is.
+// A JV-1080 that also notices when a tone changes its filter type while it can be heard, and how busy the cable is.
 struct WatchedJv final : SimulatedSynth
 {
     explicit WatchedJv (int partToUse) : jv (partToUse < 0 ? recall::jv1080::patch : recall::jv1080::performance),
@@ -70,12 +70,7 @@ struct WatchedJv final : SimulatedSynth
         {
             const auto at = [t] (const morph::Image& i, int o) { return i[(std::size_t) (toneStart (t) + o)]; };
             if (at (before, toneOn) != 0 && at (before, toneLevel) > 0)
-                for (int o : { 1, 2, 3, 4, 5, 6, 7, 9, (int) filterType, (int) toneOut })
-                    if (at (before, o) != at (after, o))
-                    {
-                        ++audibleJumps;
-                        break;
-                    }
+                audibleJumps += at (before, filterType) != at (after, filterType) ? 1 : 0;   // the rest waits for the next note
         }
         forbidden = jv.forbidden;
         return reply;
@@ -273,7 +268,9 @@ static void testPro()
     const auto* name = "Morph Engine Test Pro";
     SimulatedPro pro;
     pro.channel = 5;
-    const auto a = sounds::proPreset ("Soft", 21), b = sounds::proPreset ("Hard", 22);
+    const auto a = sounds::proPreset ("Soft", 21);
+    auto b = sounds::proPreset ("Hard", 22);
+    b.resize (210, 0);   // a real PRO-800 pads many presets with zeros
     pro.presets[103] = a;
     pro.presets[250] = b;
     pro.select (103);

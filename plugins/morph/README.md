@@ -25,7 +25,7 @@ another sound on the synth in the meantime? Press **Send** to bring the morph ba
 | Moves | **By hand** (slider, Go and automation), or **With the song**: from A to B and back, always the same at the same bar |
 | A to B in | 1 to 64 bars, 8 to start with |
 | Curve | **Smooth** starts and ends gently. **Straight** is even |
-| Pitch | When the tuning differs: **Jumps** at a silent moment, or **Glides** like a portamento |
+| Pitch | When the tuning differs: **Jumps** at one moment, or **Glides** bit by bit. On the JV-1080 that is in semitones, for each new note |
 | MIDI speed | **Calm** leaves more room for notes, **Fast** makes quick morphs smoother |
 
 Automation: **Morph** (0 to 100 %) is the slider and **Go** is the button.
@@ -33,17 +33,21 @@ Automation: **Morph** (0 to 100 %) is the slider and **Go** is the button.
 ## What glides and what does not
 
 Levels, filter, envelopes, LFO speed, sends and so on glide. A waveform, a filter type or an effect type cannot: there is
-nothing in between. The plug-in hides those changes:
+nothing in between. The plug-in hides those changes where it can:
 
 - **JV-1080:** a patch has four tones. Where possible the tones of B get places that A does not use, and then the two
-  patches simply cross fade. That works best when A and B together use at most four tones. A place that both need becomes
-  silent for a moment, changes, and comes back. The places do that one after the other, so that the others keep sounding.
+  patches simply cross fade. That works best when A and B together use at most four tones. In a place
+  that both need, new notes get the wave of B from one moment on. The places do that one after the other. Only when the
+  filter type differs does such a place fall silent for a moment.
 - **PRO-800:** the same with the two oscillators.
-- The orange marks in the window show where this happens. With only one tone or oscillator you hear a short gap there.
-- When an effect type differs, that effect fades out and in again halfway.
+- The orange marks in the window show where this happens. On the PRO-800 with only one oscillator you hear a short gap there.
+- When an effect type differs, that effect fades out and in again halfway. If the whole patch runs through the effect, you
+  hear a short gap.
 
 Good to know:
 
+- **Held notes on the JV-1080:** volume, filter, pan, fine tuning and effects follow at once. The wave and the semitone stay
+  as they were when the note began; the next note has the new ones.
 - Tones of B are switched on from the start, silently, so that a chord you hold takes part in the whole morph. That uses
   voices of the JV-1080: count both patches together.
 - In a performance, the JV-1080 can use the effects of the performance instead of those of the patch. Those do not morph.
@@ -79,9 +83,9 @@ the Pro-800 Randomizer for the same sound on the same synth: they would replace 
 
 ## Status
 
-Tested on Linux with simulated synths. **Not yet tested on a Mac, in Logic or Live, or with a real JV-1080 or PRO-800.**
-To find out with the real synths: whether every value follows in a note that is already sounding, and whether the
-pauses above are right.
+Tested on a Mac with a real JV-1080 in Patch mode, outside a host: with factory patches of up to four tones each, every
+value arrived at all three speeds, also with 20 notes per second in between. **Not yet tested:** a performance on the real
+JV-1080, a real PRO-800, and the plug-in in Logic Pro and Ableton Live.
 
 ## Install
 
@@ -93,6 +97,7 @@ See [INSTALL.txt](INSTALL.txt), which is also in the download. macOS only.
   choose the next message. `MorphClock.h` is the position in time. None of these need JUCE.
 - `Source/MorphEngine` remembers what the synth has and sends what differs most. Reading a sound and the connection to the
   port come from Total Recall.
+- `tests/Hardware.cpp` tries the engine on a real JV-1080. Make a backup of the sound on the synth first.
 - The pauses follow the JV-1010 manual (packets about 20 ms apart) and
   [jv2080-max-for-live](https://github.com/tgoelles/jv2080-max-for-live) (10 ms on a JV-2080). Controllers of the PRO-800:
   [pro800_manager_plugin](https://github.com/steinachim/pro800_manager_plugin).
