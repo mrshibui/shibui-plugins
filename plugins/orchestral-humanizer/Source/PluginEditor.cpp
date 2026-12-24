@@ -14,6 +14,7 @@ HumanizerEditor::HumanizerEditor (HumanizerProcessor& p)
           { "dynamics",    "CC 1 SWELL",        "",       "The same swell for long notes. Only works on a track that sends CC 1 itself.", {}, {} },
           { "keyswitches", "KEYSWITCHES BELOW", "",       "Notes under this key are not humanized, so articulations switch in time.", {}, {} },
           { "take",        "TAKE",              "",       "Another take is another performance. Free is different every time.", {}, {} },
+          { "together",    "TOGETHER",          " %",     "How much of Timing and Velocity all copies with the same take share. Higher keeps a full orchestra tighter.", {}, {} },
       }},
       notesSeen (p.getNoteCount())
 {
@@ -38,7 +39,7 @@ HumanizerEditor::HumanizerEditor (HumanizerProcessor& p)
         addAndMakeVisible (sections[i]);
     }
 
-    setSize (640, 440);
+    setSize (640, 494);
     startTimerHz (30);
 }
 
@@ -65,6 +66,11 @@ void HumanizerEditor::resized()
     {
         auto line = area.removeFromTop (54);
         line.removeFromTop (24);
+        if (i + 1 == controls.size())      // the last one is for the whole orchestra, and gets the full width
+        {
+            controls[i].slider.setBounds (line.withHeight (26));
+            break;
+        }
         controls[i].slider.setBounds (line.removeFromLeft (column).withHeight (26));
         controls[i + 1].slider.setBounds (line.removeFromRight (column).withHeight (26));
     }

@@ -22,6 +22,7 @@ HumanizerProcessor::HumanizerProcessor()
       velocity (parameters.getRawParameterValue ("velocity")),
       swell (parameters.getRawParameterValue ("swell")),
       dynamics (parameters.getRawParameterValue ("dynamics")),
+      together (parameters.getRawParameterValue ("together")),
       keyswitches (parameters.getRawParameterValue ("keyswitches")),
       take (parameters.getRawParameterValue ("take"))
 {
@@ -55,6 +56,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout HumanizerProcessor::createLa
     add ("velocity", "Velocity",      0.0f, 40.0f, 1.0f, start.velocity, "");
     add ("swell",    "Swell",         0.0f, 40.0f, 1.0f, start.swell,    "");
     add ("dynamics", "CC 1 swell",    0.0f, 40.0f, 1.0f, start.dynamics, "");
+    add ("together", "Together",      0.0f, 100.0f, 1.0f, 30.0f, "%");
 
     layout.add (std::make_unique<juce::AudioParameterInt> (
         juce::ParameterID { "keyswitches", 1 }, "Keyswitches below", 0, 60, 21,
@@ -96,9 +98,10 @@ Humanizer::Settings HumanizerProcessor::readSettings() const
     s.velocity = velocity->load();
     s.swell = swell->load();
     s.dynamics = dynamics->load();
+    s.together = together->load() * 0.01;
     s.keyswitchesBelow = juce::roundToInt (keyswitches->load());
 
-    // Copies with the same take breathe together, but each has players of its own.
+    // Copies with the same take breathe together. Beyond "Together", each has players of its own.
     const auto takeNumber = juce::roundToInt (take->load());
     s.sectionSeed = takeNumber == 0 ? freeSeed : Humanizer::mix ((std::uint64_t) takeNumber);
     s.playerSeed = Humanizer::mix (s.sectionSeed ^ (std::uint64_t) instanceSeed.load());

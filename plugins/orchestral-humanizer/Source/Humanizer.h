@@ -25,6 +25,7 @@ public:
         double swell = 0.0;          // largest slow velocity change
         double dynamics = 0.0;       // largest slow change of CC 1
         double breathBeats = 8.0;    // length of one breath: in and out
+        double together = 0.0;       // 0 to 1: the part of the random changes that all copies share
         int keyswitchesBelow = 0;    // notes under this number pass untouched
         std::uint64_t sectionSeed = 0, playerSeed = 0;
     };
@@ -188,6 +189,14 @@ private:
         return unit (hash) + unit (mix (hash)) - 1.0;
     }
 
+    // What one note gets. The shared part only depends on the place in the song, so parts that strike together stay together.
+    static double vary (double beat, std::size_t channel, int note, const Settings& s, std::uint64_t purpose) noexcept
+    {
+        const auto together = std::clamp (s.together, 0.0, 1.0);
+        return (1.0 - together) * random (beat, channel, note, s.playerSeed, purpose)
+             + together * random (beat, 0, 0, s.sectionSeed, purpose + 16);
+    }
+
     static int breathe (int value, double beat, const Settings& s) noexcept
     {
         // Less movement near both ends: silence stays silent and full stays full.
@@ -208,7 +217,7 @@ private:
     {
         auto& key = keys[channel][(std::size_t) note];
         const auto perMs = s.sampleRate * 0.001;
-        const auto offsetMs = s.timingMs * random (beat, channel, note, s.playerSeed, 1)
+        const auto offsetMs = s.timingMs * vary (beat, channel, note, s, 1)
                             + s.driftMs * breath (beat, s.breathBeats, s.sectionSeed ^ 1);
         auto start = time + (std::int64_t) std::llround ((meanDelayMs + offsetMs) * perMs);
         // Notes one after the other stay in that order, and a short note is not swallowed by the next one.
@@ -245,7 +254,7 @@ private:
             ++channels[channel].held;
         key = { time, start, key.out, start, never, 0, true };
 
-        const auto change = s.velocity * random (beat, channel, note, s.playerSeed, 2)
+        const auto change = s.velocity * vary (beat, channel, note, s, 2)
                           + s.swell * breath (beat, s.breathBeats, s.sectionSeed ^ 2);
         const auto played = std::clamp ((int) std::lround (velocity + change), 1, 127);
         moved = { (double) (start - time) / perMs - meanDelayMs, played - velocity };

@@ -18,6 +18,7 @@ sliders. The values are starting points, so trust your ears.
 | Breath | Length of one breath in beats, for Drift, Swell and CC 1 Swell |
 | CC 1 Swell | The same swell for long notes. Works on tracks that send CC 1 themselves; nothing is made up |
 | Keyswitches below | Notes under this key are left alone. Set it just above your highest keyswitch |
+| Together | How much of Timing and Velocity all copies share. Higher keeps a full orchestra tighter |
 | Take | Another take is another performance. On **free** it is different every time |
 
 ## Set the track delay to -60 ms
@@ -34,7 +35,8 @@ that the first notes have room. Bypass the plug-in while you play in a part, bec
 ## Good to know
 
 - The same place in the song gets the same variation every time, so a bounce sounds like the playback.
-- Tracks with the same Take breathe together, but each has players of its own. A duplicated track plays exactly like the
+- Tracks with the same Take and Breath rise and fall together. Beyond what Together makes them share, each has players of
+  its own. On **free** they share nothing. A duplicated track plays exactly like the
   original; give it another Take.
 - Overlapping notes keep overlapping and separate notes stay separate, so legato transitions stay as you wrote them.
 - Controllers, program changes and keyswitches are not delayed, so an articulation is ready before its note.

@@ -32,7 +32,7 @@ private:
     shibui::LookAndFeel look;
     juce::TooltipWindow tooltips { this };
 
-    std::array<Control, 8> controls;
+    std::array<Control, 9> controls;
     std::array<juce::TextButton, sectionPresets.size()> sections;
 
     juce::Rectangle<int> display;

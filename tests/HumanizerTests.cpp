@@ -124,6 +124,33 @@ int main()
         }
         CHECK (different > 50);
     }
+    { // together: two copies with other players come closer, and at 100% they strike at the same moment
+        double spread[3] {};
+        for (int step = 0; step < 3; ++step)
+        {
+            Rig a, b;
+            b.settings.playerSeed = 23;
+            for (auto* r : { &a, &b })
+            {
+                r->settings.together = step * 0.5;
+                for (int i = 0; i < 400; ++i)
+                {
+                    const auto note = r == &a ? 60 : 72;
+                    r->send (0x90, note, 80, i * 12000);
+                    r->send (0x80, note, 0, i * 12000 + 6000);
+                }
+                r->finish();
+            }
+            for (int i = 0; i < 400; ++i)
+            {
+                const auto *x = a.find (0x90, 60, i), *y = b.find (0x90, 72, i);
+                spread[step] += (double) std::abs (x->time - y->time) / (400.0 * ms);
+                if (step == 2) CHECK (x->time == y->time && x->data[2] == y->data[2]);
+                CHECK (std::abs (x->time - i * 12000 - mean) <= 22 * ms);
+            }
+        }
+        CHECK (spread[0] > 4.0 && spread[1] > 0.4 * spread[0] && spread[1] < 0.6 * spread[0]);
+    }
     { // legato stays legato, and separate notes stay separate, at every place in the song
         for (int i = 0; i < 2000; ++i)
         {
