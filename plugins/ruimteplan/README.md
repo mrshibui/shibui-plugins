@@ -64,6 +64,10 @@ Mono > Stereo.
 
 Drag Ruimteplan from **Plug-Ins > VST3 > Shibui** to the track, after the instrument.
 
+## Tested
+
+In Logic Pro 12 and Ableton Live 12, on a Mac with Apple Silicon. Not tested with BBC Symphony Orchestra itself.
+
 ## Install
 
 See [INSTALL.txt](INSTALL.txt), which is also in the download.
