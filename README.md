@@ -41,6 +41,7 @@ download a zip have to release the plug-in once. Each plug-in's README explains 
 
 - `plugins/<name>/`: one folder per plug-in, with its own README and version number.
 - `shared/`: look and feel, fonts, the correction of Logic's first notes, and the arc that plug-ins share.
+- `third_party/`: code by others, with its licence.
 - `cmake/`, `scripts/`, `.github/`: build settings, signing, packaging and automatic builds.
 - `tests/`: tests that run without a host.
 
@@ -53,5 +54,7 @@ The code in this repository is licensed under the [GNU GPL, version 3](LICENSE).
 The plug-ins are built with [JUCE](https://juce.com) 9, used under the GNU AGPL, version 3. Section 13 of the GPL
 allows that combination; for a plug-in as a whole, the AGPL's section 13 on network use applies as well. The VST3 SDK
 is included with JUCE. The fonts Michroma and JetBrains Mono are under the SIL Open Font License (see `shared/fonts`).
+
+The code in `third_party/mts-esp` is by ODDSound, under the permissive licence next to it.
 
 VST is a registered trademark of Steinberg Media Technologies GmbH.
