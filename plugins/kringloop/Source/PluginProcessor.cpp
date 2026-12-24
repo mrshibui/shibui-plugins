@@ -226,9 +226,10 @@ void KringloopProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Mi
         result.addEvent (on ? juce::MidiMessage::noteOn (channel, note, (juce::uint8) velocity)
                             : juce::MidiMessage::noteOff (channel, note), sample);
     });
-    midi.addEvents (result, 0, -1, 0);      // what you play yourself passes through
+    logicStart.align (*this, midi, numSamples);   // only for what passes through: the rings are already on time
+    midi.addEvents (result, 0, -1, 0);            // what you play yourself passes through
 
-    shownPlaying = transport.playing;
+    noteCall (transport.playing ? HostState::playing : HostState::stopped);
     shownBeat = transport.beat;
     shownBpm = transport.bpm;
     shownScene = sequencer.sceneInBar (playingDocument, (std::int64_t) std::floor (juce::jmax (0.0, transport.beat) / beatsPerBar));
@@ -237,12 +238,27 @@ void KringloopProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Mi
 void KringloopProcessor::processBlockBypassed (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();
+    logicStart.align (*this, midi, audio.getNumSamples());
     sequencer.process (playingDocument, wantedScene, -1, {}, getSampleRate(), audio.getNumSamples(),
                        [&midi] (int sample, bool, int channel, int note, int)
     {
         midi.addEvent (juce::MidiMessage::noteOff (channel, note), sample);
     });
-    shownPlaying = false;
+    noteCall (HostState::bypassed);
+}
+
+void KringloopProcessor::noteCall (HostState state) noexcept
+{
+    lastCall = juce::Time::getMillisecondCounter();
+    shownState = state;
+}
+
+KringloopProcessor::Display KringloopProcessor::getDisplay() const noexcept
+{
+    auto state = shownState.load();
+    if (juce::Time::getMillisecondCounter() - lastCall.load() > 500)   // longer than any block
+        state = HostState::notCalled;
+    return { state == HostState::playing, shownBeat.load(), shownBpm.load(), shownScene.load(), state };
 }
 
 //==============================================================================

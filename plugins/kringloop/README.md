@@ -72,6 +72,15 @@ VST3 has no MIDI effect type, so in Live the plug-in is an instrument without so
 Linked copies share one pattern: a change in one window changes them all. Linking replaces the pattern of the copy that
 joins. Copies can only link within one program.
 
+## If nothing plays
+
+The text next to the name in the window says what your DAW does with the plug-in:
+
+- `bar 1.1`: it is playing.
+- `DAW is stopped, press play`: the plug-in works, but the DAW is not playing.
+- `switched off`: the plug-in is bypassed.
+- `not called by the DAW`: the DAW does not run the plug-in at the moment. That can be normal while the DAW is stopped. If it stays like this during playback in Logic, put an instrument on the track and check that the plug-in is on. If both are right, save the project, close it and open it again.
+
 ## Install
 
 See [INSTALL.txt](INSTALL.txt), which is also in the download.

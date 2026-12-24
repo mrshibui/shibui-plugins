@@ -201,10 +201,21 @@ void KringloopEditor::paint (juce::Graphics& g)
     shibui::LookAndFeel::drawLed (g, { (float) header.getX() + 8.0f, (float) header.getCentreY() }, ui::teal, display.playing ? 1.0f : 0.0f);
     g.setFont (look.monoFont (12.0f));
     g.setColour (display.playing ? ui::lcd : ui::muted);
+    header.removeFromLeft (22);
+    using State = KringloopProcessor::HostState;
     const auto beat = juce::jmax (0.0, display.beat);
-    g.drawText (display.playing ? "bar " + juce::String ((int) (beat / beatsPerBar) + 1) + "." + juce::String ((int) std::fmod (beat, (double) beatsPerBar) + 1)
-                                : juce::String (JucePlugin_IsMidiEffect ? "press play, needs instrument" : "press play in your DAW"),
-                header.withTrimmedLeft (22), juce::Justification::centredLeft);
+    if (display.state == State::notCalled)
+    {
+        g.drawText ("not called by the DAW", header.removeFromTop (19), juce::Justification::bottomLeft);
+        g.setFont (look.monoFont (9.5f));
+        g.drawText (JucePlugin_IsMidiEffect ? "playing? add instrument or reopen" : "playing? switch the plug-in on",
+                    header, juce::Justification::centredLeft);
+    }
+    else
+        g.drawText (display.state == State::playing  ? "bar " + juce::String ((int) (beat / beatsPerBar) + 1) + "." + juce::String ((int) std::fmod (beat, (double) beatsPerBar) + 1)
+                  : display.state == State::bypassed ? juce::String ("switched off")
+                                                     : juce::String ("DAW is stopped, press play"),
+                    header, juce::Justification::centredLeft);
 
     g.setFont (look.monoFont (9.5f, 0.12f));
     g.setColour (ui::muted);
@@ -231,7 +242,7 @@ void KringloopEditor::timerCallback()
     const auto now = kringloop.getDisplay();
     const auto songPlays = document.songPlays() && now.playing;
     const auto wanted = songPlays ? now.scene : kringloop.getScene();
-    const auto playingChanged = now.playing != display.playing || now.scene != display.scene;
+    const auto playingChanged = now.state != display.state || now.scene != display.scene;
     const auto moved = now.playing || playingChanged;
     display = now;
 

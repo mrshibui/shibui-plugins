@@ -4,6 +4,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Sequencer.h"
 #include "SharedPattern.h"
+#include "LogicStart.h"
 
 class KringloopProcessor final : public juce::AudioProcessor,
                                  private juce::AudioProcessorParameter::Listener,
@@ -54,8 +55,11 @@ public:
     int getLinkLetter() const { return getShared()->letter; }
     void setLinkLetter (int letter);         // 0 = not linked, 1 to 4 = A to D
 
-    struct Display { bool playing; double beat, bpm; int scene; };
-    Display getDisplay() const noexcept { return { shownPlaying.load(), shownBeat.load(), shownBpm.load(), shownScene.load() }; }
+    // What the host does with this plug-in. notCalled: the host has not asked for a block for a while. Logic does that
+    // on a track without an instrument and when the plug-in is switched off; the plug-in cannot see if the host plays.
+    enum class HostState { notCalled, bypassed, stopped, playing };
+    struct Display { bool playing; double beat, bpm; int scene; HostState state; };
+    Display getDisplay() const noexcept;
 
     juce::AudioProcessorValueTreeState parameters;
 
@@ -87,10 +91,13 @@ private:
     std::uint32_t seenRevision = 0;
     int wantedScene = 0;
     kringloop::Sequencer sequencer;
+    shibui::LogicStart logicStart;
     juce::MidiBuffer result;
     double freeBeat = 0.0;
 
-    std::atomic<bool> shownPlaying { false };
+    void noteCall (HostState) noexcept;
+    std::atomic<HostState> shownState { HostState::notCalled };
+    std::atomic<std::uint32_t> lastCall { 0 };   // milliseconds
     std::atomic<double> shownBeat { 0.0 }, shownBpm { 120.0 };
     std::atomic<int> shownScene { 0 };
 

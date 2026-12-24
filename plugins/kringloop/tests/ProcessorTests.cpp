@@ -20,6 +20,51 @@ static juce::MemoryBlock save (KringloopProcessor& p)
 }
 static void load (KringloopProcessor& p, const juce::MemoryBlock& b) { p.setStateInformation (b.getData(), (int) b.getSize()); }
 
+struct PlayHead final : juce::AudioPlayHead
+{
+    bool playing = false;
+    double beat = 0.0;
+    juce::Optional<PositionInfo> getPosition() const override
+    {
+        PositionInfo info;
+        info.setIsPlaying (playing);
+        info.setBpm (120.0);
+        info.setPpqPosition (beat);
+        return info;
+    }
+};
+
+// Starts as Logic does: 528 samples before bar 1, with the first note of the track at the start of the block.
+// Returns the place of that note (60) and of Kringloop's own first note, in samples from bar 1.
+static std::pair<int, int> firstNotes (juce::AudioProcessor::WrapperType type, int blockSize)
+{
+    juce::AudioProcessor::setTypeOfNextNewPlugin (type);
+    KringloopProcessor p;
+    juce::AudioProcessor::setTypeOfNextNewPlugin (juce::AudioProcessor::wrapperType_Undefined);
+    PlayHead head;
+    p.setPlayHead (&head);
+    p.setRateAndBufferSizeDetails (44100.0, blockSize);
+    p.prepareToPlay (44100.0, blockSize);
+    juce::AudioBuffer<float> audio (2, blockSize);
+    std::pair<int, int> found { 99999, 99999 };
+    head.playing = true;
+    for (int at = -528; at < 4096; at += blockSize)
+    {
+        juce::MidiBuffer midi;
+        if (at == -528)
+            midi.addEvent (juce::MidiMessage::noteOn (16, 60, (juce::uint8) 80), 0);
+        head.beat = at / 22050.0;
+        p.processBlock (audio, midi);
+        for (const auto event : midi)
+            if (event.getMessage().isNoteOn())
+            {
+                auto& first = event.getMessage().getChannel() == 16 ? found.first : found.second;
+                first = juce::jmin (first, at + event.samplePosition);
+            }
+    }
+    return found;
+}
+
 int main()
 {
     juce::ScopedJuceInitialiser_GUI gui;
@@ -105,6 +150,36 @@ int main()
         check (d.getLinkLetter() == 1 && d.getDocument().scenes[0].rings[1].note == 77 && d.getScene() == 2, "after reopening the newest pattern wins");
         e.edit ("z", [] (Document& doc) { doc.scenes[3].rings[0].note = 5; });
         check (d.getDocument().scenes[3].rings[0].note == 5, "and the copies are linked again");
+    }
+    {
+        using State = KringloopProcessor::HostState;
+        KringloopProcessor p;
+        PlayHead head;
+        p.setPlayHead (&head);
+        p.setRateAndBufferSizeDetails (44100.0, 512);
+        p.prepareToPlay (44100.0, 512);
+        juce::AudioBuffer<float> audio (2, 512);
+        juce::MidiBuffer midi;
+        check (p.getDisplay().state == State::notCalled, "status: not called yet");
+        p.processBlock (audio, midi);
+        check (p.getDisplay().state == State::stopped && ! p.getDisplay().playing, "status: the DAW is stopped");
+        head.playing = true;
+        p.processBlock (audio, midi);
+        check (p.getDisplay().state == State::playing && p.getDisplay().playing, "status: playing");
+        juce::Thread::sleep (700);
+        check (p.getDisplay().state == State::notCalled && ! p.getDisplay().playing, "status: the DAW no longer calls the plug-in");
+        p.processBlock (audio, midi);
+        check (p.getDisplay().state == State::playing, "status: and calls it again");
+        p.processBlockBypassed (audio, midi);
+        check (p.getDisplay().state == State::bypassed, "status: switched off");
+    }
+    for (const auto blockSize : { 128, 512, 2048 })
+    {
+        const auto au = firstNotes (juce::AudioProcessor::wrapperType_AudioUnit, blockSize);
+        const auto vst = firstNotes (juce::AudioProcessor::wrapperType_VST3, blockSize);
+        std::cout << "      block " << blockSize << ": track note at " << au.first << " (without correction " << vst.first << "), ring at " << au.second << "\n";
+        check (std::abs (au.first) <= 1 && vst.first == -528, "bar 1: a note of the track waits for the beat in an Audio Unit only");
+        check (std::abs (au.second) <= 1 && std::abs (vst.second) <= 1, "bar 1: the rings are on the beat");
     }
     std::cout << (failures == 0 ? "PASS" : "FAIL") << std::endl;
     return failures != 0;
