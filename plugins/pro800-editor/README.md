@@ -58,9 +58,9 @@ Keep it to one plug-in at a time that sends sounds to the same PRO-800. [Total R
 
 ## Status
 
-Tested with a real PRO-800 over MIDI: reading and loading presets, moving controls, and putting a sound back after
-opening. **Not yet tested**: Save on a real synth, following its knobs, and use in Logic and Live. Keep a backup of the
-presets you care about before you use Save.
+Tested with a real PRO-800 in Logic 12 and Live 12: reading and loading presets, moving controls, recording and playing
+automation, and getting the sound back when a project opens. **Not yet tested** on a real synth: Save, and following its
+knobs. Keep a backup of the presets you care about before you use Save.
 
 ## Install
 
