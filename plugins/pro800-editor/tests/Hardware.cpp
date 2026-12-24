@@ -6,6 +6,7 @@
 //     info              show the settings and the selected preset (reads only)
 //     dump <file>       write all presets to a .syx file (reads only, takes minutes)
 //     note <n> <ms>     play a note
+//     disturb <n>       select a preset behind the engine's back
 //     wait <ms>
 //   Through the engine, as the plug-in does it:
 //     get
@@ -85,7 +86,7 @@ int main (int argc, char** argv)
                 int count = 0;
                 std::map<unsigned, int> destinations;
                 for (std::uint32_t n = 0; n < pro800::presets; ++n)
-                    if (const auto data = pro800::readPreset (*link, n); ! data.empty())
+                    if (const auto data = pro800::read (*link, n); pro800::isPresetData (data))
                     {
                         const auto message = toSysEx ((int) n, data);
                         file.write (message.data(), message.size());
@@ -106,6 +107,13 @@ int main (int argc, char** argv)
                 link->send ({ (std::uint8_t) (0x90 | channel), note, 100 });
                 link->wait (next().getIntValue());
                 link->send ({ (std::uint8_t) (0x80 | channel), note, 0 });
+            }
+            else if (args[i] == "disturb")
+            {
+                const auto link = connect();
+                const auto number = (std::uint32_t) next().getIntValue();
+                pro800::select (*link, pro800::readSettings (*link), number);
+                log ("synth now on " + juce::String (pro800::presetLabel (number)));
             }
             else if (args[i] == "wait")
                 juce::Thread::sleep (next().getIntValue());
