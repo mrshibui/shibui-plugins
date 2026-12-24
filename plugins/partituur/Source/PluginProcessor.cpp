@@ -266,6 +266,7 @@ bool PartituurProcessor::isBusesLayoutSupported (const BusesLayout& layout) cons
 void PartituurProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();   // only the VST3 has an audio output, and it is silent; the MIDI goes through as it is
+    logicStart.align (*this, midi, audio.getNumSamples());
     follow (midi, audio.getNumSamples(), listens->load() > 0.5f);
 
     // A bounce can be much faster than the timer. Waiting is allowed there.
@@ -276,6 +277,7 @@ void PartituurProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Mi
 void PartituurProcessor::processBlockBypassed (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();
+    logicStart.align (*this, midi, audio.getNumSamples());
     follow (midi, audio.getNumSamples(), false);
 }
 

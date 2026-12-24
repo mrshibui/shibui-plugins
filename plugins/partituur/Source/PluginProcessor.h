@@ -2,6 +2,7 @@
 #pragma once
 
 #include <juce_audio_utils/juce_audio_utils.h>
+#include "LogicStart.h"
 #include "MusicXml.h"
 #include "SharedScore.h"
 
@@ -83,6 +84,7 @@ private:
     bool running = false;
     int part = -1, num = 4, den = 4;
     double expected = 0, bpm = 0, barStart = 0, lastPushed = 0;
+    shibui::LogicStart logicStart;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PartituurProcessor)
 };
