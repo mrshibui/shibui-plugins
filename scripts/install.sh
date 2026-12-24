@@ -1,6 +1,6 @@
 #!/bin/bash
 # Signs the built plug-ins ad hoc and copies them to your own plug-in folders (no administrator rights needed).
-# Usage: scripts/install.sh [build folder] [plug-in folder, such as tape-loop]
+# Usage: scripts/install.sh [build folder] [plug-in folder, such as total-recall]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 build="${1:-build}"
