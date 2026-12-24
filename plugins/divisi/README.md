@@ -4,8 +4,8 @@
 
 Play a chord, and every section of the orchestra gets its own note: the top note goes to the first violins, the next one
 to the second violins, and so on down to the basses. Without this, every section plays the whole chord and the orchestra
-sounds far too thick. It was made with Spitfire's BBC Symphony Orchestra in mind, and works with any instrument that
-takes MIDI.
+sounds far too thick. It was made with Spitfire's BBC Symphony Orchestra in mind, but has not been tested with it
+yet. It works with any instrument that takes MIDI.
 
 Choose **Strings**, **Woodwinds** or **Brass** to set five sections with their ranges. The ranges are the usual ones for
 these instruments; drag the ends of a bar to match your own library.
