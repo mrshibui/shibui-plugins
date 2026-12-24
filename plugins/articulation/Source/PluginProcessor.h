@@ -2,6 +2,7 @@
 #pragma once
 
 #include <juce_audio_utils/juce_audio_utils.h>
+#include "LogicStart.h"
 #include "Presets.h"
 
 class ArticulationProcessor final : public juce::AudioProcessor
@@ -66,6 +67,7 @@ private:
 
     std::atomic<int> shownWay { -1 }, shownVelocity { 0 }, shownLength { 0 };
     std::atomic<juce::uint32> shownCount { 0 };
+    shibui::LogicStart logicStart;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ArticulationProcessor)
 };
