@@ -14,12 +14,13 @@ struct SectionPreset
 };
 
 inline constexpr std::array<SectionPreset, 4> sectionPresets {{
-    // All sections breathe in the same time. With other lengths they pull apart when the whole orchestra plays.
+    // Subtle on purpose: nothing at random per note and nothing in loudness, only one slow movement in time that all
+    // sections share. The rest is there for who wants more.
     //              timing  drift  breath  velocity  swell  CC 1
-    { "STRINGS",     28.0f, 14.0f,   8.0f,     6.0f,  8.0f, 10.0f },   // many players: wide in time, but even in loudness
-    { "WOODWINDS",   18.0f, 10.0f,   8.0f,    18.0f, 12.0f, 12.0f },   // soloists: tighter
-    { "BRASS",       22.0f, 12.0f,   8.0f,    16.0f, 16.0f, 14.0f },   // large swells
-    { "PERCUSSION",  10.0f,  4.0f,   8.0f,    20.0f,  8.0f,  0.0f },   // tight in time, uneven in force
+    { "STRINGS",      0.0f,  8.0f,  16.0f,     0.0f,  0.0f,  0.0f },
+    { "WOODWINDS",    0.0f,  6.0f,  16.0f,     0.0f,  0.0f,  0.0f },
+    { "BRASS",        0.0f,  7.0f,  16.0f,     0.0f,  0.0f,  0.0f },
+    { "PERCUSSION",   0.0f,  4.0f,  16.0f,     0.0f,  0.0f,  0.0f },
 }};
 
 class HumanizerProcessor final : public juce::AudioProcessor

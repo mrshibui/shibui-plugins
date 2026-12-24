@@ -99,6 +99,19 @@ static bool removeNames (juce::MemoryBlock& state)
     return changed;
 }
 
+// The plug-in starts subtle. This turns the random part up, by parameter name, as a host would.
+static bool turnUp (juce::AudioPluginInstance& plugin)
+{
+    int found = 0;
+    for (auto* parameter : plugin.getParameters())
+        if (const auto name = parameter->getName (64); name == "Timing" || name == "Velocity")
+        {
+            parameter->setValue (name == "Timing" ? 0.7f : 0.4f);
+            ++found;
+        }
+    return found == 2;
+}
+
 static int run (const juce::StringArray& args)
 {
     juce::AudioPluginFormatManager formats;
@@ -131,6 +144,23 @@ static int run (const juce::StringArray& args)
 
     // JUCE's Audio Unit host drops the sample position of outgoing MIDI, so there times are rounded to a block.
     const auto tolerance = plugin->getPluginDescription().pluginFormatName == "AudioUnit" ? 512 : 2;
+    {
+        auto untouched = true;
+        juce::int64 low = 1 << 30, high = 0;
+        int n = 0;
+        for (const auto& h : play (*plugin))
+            if (h.on && h.note != 12)
+            {
+                const auto delay = h.time - (12000 * n++ + 100);
+                low = juce::jmin (low, delay);
+                high = juce::jmax (high, delay);
+                untouched = untouched && h.velocity == 80;
+            }
+        check (n == numNotes && untouched, "as it starts: no note louder or softer");
+        check (low >= 52 * 48 - tolerance && high <= 68 * 48 + tolerance,
+               "as it starts: delay from " + juce::String ((double) low / 48.0, 1) + " to " + juce::String ((double) high / 48.0, 1) + " ms");
+    }
+    check (turnUp (*plugin), "found Timing and Velocity");
     const auto first = play (*plugin);
     int ons = 0, offs = 0, keyswitches = 0, keyswitchOns = 0, louder = 0, softer = 0;
     juce::int64 earliest = 1 << 30, latest = 0, keyswitchDelay = 0;
@@ -175,6 +205,8 @@ static int run (const juce::StringArray& args)
     check (isSame (first, play (*plugin)), "a project with unknown settings does no harm");
 
     const auto other = formats.createPluginInstance (*found[0], 48000.0, 512, error);
+    if (other != nullptr)
+        turnUp (*other);
     check (other != nullptr && ! isSame (first, play (*other)), "another copy plays differently");
     if (other != nullptr)
     {
