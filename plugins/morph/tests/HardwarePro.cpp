@@ -7,6 +7,7 @@
 //     info                        what is selected, and how the synth is set (reads only)
 //     list <from> <to>            presets, counted from A00 as 0 (reads only)
 //     preset <n>                  load a preset
+//     leave <n>                   load this preset at the end instead of the one from before
 //     cc <n> <value>              one controller
 //     raw <preset>                the exact stored values of the oscillators (reads only)
 //     note <n>                    a note of 1.2 seconds with the sound that is there
@@ -190,6 +191,11 @@ int main (int argc, char** argv)
             }
             if (! before)
                 before = synth.selected();
+            if (command == "leave")
+            {
+                before = (std::uint32_t) next();
+                continue;
+            }
             if (command == "preset")
             {
                 synth.select ((std::uint32_t) next());
