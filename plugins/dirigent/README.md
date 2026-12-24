@@ -53,6 +53,13 @@ set: Adem stays within its CC ranges, and the arc never makes the Humanizer play
   goes on counting quarter notes.
 - The plug-ins find each other through a small file in `/tmp/nl.shibui.conductor-<user number>`, because a host can run
   each of them in a process of its own. Nothing leaves your computer.
+- Logic keeps a plug-in alive after you close its project. If another program then says that the group is taken, quit
+  Logic or choose another group.
+
+## Tested
+
+In Logic Pro 12 and Ableton Live 12, on a Mac with Apple Silicon. Orchestral Humanizer is not released yet, so for now
+only Adem follows the arc.
 
 ## Install
 
