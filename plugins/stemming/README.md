@@ -84,6 +84,11 @@ For **One line**, VST3 has no MIDI effect type, so the plug-in is an instrument 
 - In One line the end of a note bends along with the next one, by a few cents.
 - MTS-ESP is not exact to the sample. If you automate the tuning, do it a moment before the notes.
 
+## Tested
+
+In Logic Pro 12 and Ableton Live 12, on a Mac with Apple Silicon. One line is checked in both. MTS-ESP, Chords (MPE)
+and hardware synths are not tested yet.
+
 ## Install
 
 See [INSTALL.txt](INSTALL.txt), which is also in the download.
