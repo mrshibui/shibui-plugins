@@ -18,3 +18,12 @@ target_include_directories(logic_start_tests PRIVATE midi)
 target_compile_definitions(logic_start_tests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 target_link_libraries(logic_start_tests PRIVATE juce::juce_audio_processors juce::juce_recommended_config_flags)
 add_test(NAME logic_start COMMAND logic_start_tests)
+
+# The arc of Dirigent and the way other plug-ins read it. Headers only.
+add_library(shibui_conductor INTERFACE)
+target_include_directories(shibui_conductor INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/conductor)
+
+find_package(Threads REQUIRED)
+add_executable(conductor_tests conductor/tests/ConductorTests.cpp)
+target_link_libraries(conductor_tests PRIVATE shibui_conductor Threads::Threads)
+add_test(NAME conductor COMMAND conductor_tests)

@@ -7,6 +7,20 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | --- | --- |
 | [MIDI Loop Guard](plugins/midi-loop-guard) | Stops doubled MIDI notes caused by MIDI loops |
 | [Kringloop](plugins/kringloop) | Polyrhythmic step sequencer with four rings |
+| [Divisi](plugins/divisi) | Divides the chords you play over the sections of an orchestra |
+| [Tape Loop](plugins/tape-loop) | A long tape loop that wears out with every repeat |
+| [Canon](plugins/canon) | Repeats a melody later, higher, lower or mirrored, as extra voices |
+| [Adem](plugins/adem) | Draws swelling dynamics (CC 1 and CC 11) under your notes |
+| [Dirigent](plugins/dirigent) | Draws one arc of tension that Adem and Orchestral Humanizer follow |
+| [Articulation](plugins/articulation) | Chooses legato, long, short or pizzicato from the way you play |
+| [Bevries](plugins/bevries) | Holds a moment of your sound as an endless cloud |
+| [Kamer](plugins/kamer) | Puts a dry sound in an old room or plays it through an old loudspeaker |
+| [Schaduw](plugins/schaduw) | Lays a second instrument softly under your melody |
+| [Harmonie](plugins/harmonie) | Puts fitting chords under your melody |
+| [Stemming](plugins/stemming) | Plays synths and samplers in meantone, just and other tunings |
+| [Bandrecorder](plugins/bandrecorder) | Gives a whole track the warmth and gentle pitch movement of a tape recorder |
+| [Ruimteplan](plugins/ruimteplan) | Gives every section of the orchestra its own place on the stage |
+| [Partituur](plugins/partituur) | Writes what you play as sheet music for MuseScore, Dorico and others |
 
 ## Build
 
@@ -26,7 +40,8 @@ download a zip have to release the plug-in once. Each plug-in's README explains 
 ## Layout
 
 - `plugins/<name>/`: one folder per plug-in, with its own README and version number.
-- `shared/`: look and feel, and fonts.
+- `shared/`: look and feel, fonts, the correction of Logic's first notes, and the arc that plug-ins share.
+- `third_party/`: code by others, with its licence.
 - `cmake/`, `scripts/`, `.github/`: build settings, signing, packaging and automatic builds.
 - `tests/`: tests that run without a host.
 
@@ -39,5 +54,7 @@ The code in this repository is licensed under the [GNU GPL, version 3](LICENSE).
 The plug-ins are built with [JUCE](https://juce.com) 9, used under the GNU AGPL, version 3. Section 13 of the GPL
 allows that combination; for a plug-in as a whole, the AGPL's section 13 on network use applies as well. The VST3 SDK
 is included with JUCE. The fonts Michroma and JetBrains Mono are under the SIL Open Font License (see `shared/fonts`).
+
+The code in `third_party/mts-esp` is by ODDSound, under the permissive licence next to it.
 
 VST is a registered trademark of Steinberg Media Technologies GmbH.
