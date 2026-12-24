@@ -2,6 +2,7 @@
 #pragma once
 
 #include <juce_audio_utils/juce_audio_utils.h>
+#include "LogicStart.h"
 #include "ShadowEngine.h"
 
 class SchaduwProcessor final : public juce::AudioProcessor
@@ -67,6 +68,7 @@ private:
     juce::AbstractFifo newsFifo { 8192 };
     std::array<NoteNews, 8192> news {};
     std::atomic<double> shownTime { 0.0 };
+    shibui::LogicStart logicStart;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SchaduwProcessor)
 };

@@ -146,6 +146,7 @@ void SchaduwProcessor::tell (Engine::News what, int note, Engine::Time time)
 void SchaduwProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();   // only the VST3 has an audio output, and it is silent
+    logicStart.align (*this, midi, audio.getNumSamples());
 
     result.clear();
     const auto out = [this] (int sample, const std::uint8_t* data, int size) { result.addEvent (data, size, sample); };
@@ -164,6 +165,7 @@ void SchaduwProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Midi
 void SchaduwProcessor::processBlockBypassed (juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi)
 {
     audio.clear();
+    logicStart.align (*this, midi, audio.getNumSamples());
     result.clear();
     if (! std::exchange (wasBypassed, true))
         engine.bypass ([this] (int sample, const std::uint8_t* data, int size) { result.addEvent (data, size, sample); },
