@@ -59,7 +59,7 @@ set: Adem stays within its CC ranges, and the arc never makes the Humanizer play
 ## Tested
 
 In Logic Pro 12 and Ableton Live 12, on a Mac with Apple Silicon. The link with Orchestral Humanizer
-has only been tested automatically so far, not by ear in Logic or Live.
+was tested in Live.
 
 ## Install
 
