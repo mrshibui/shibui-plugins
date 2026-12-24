@@ -24,7 +24,7 @@ public:
     const juce::String getName() const override { return JucePlugin_Name; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.1; }
+    double getTailLengthSeconds() const override { return 1.0; }   // the room
 
     // The presets are in the plug-in window. Hosts that restore a program number would overwrite saved settings.
     int getNumPrograms() override { return 1; }
@@ -52,7 +52,7 @@ private:
     int samplesSinceSound = 0;
     bool heardSound = false, wasPlaying = false;
 
-    std::atomic<float> *medium, *lowCut, *highCut, *horn, *drive, *noise, *crackle, *wow, *flutter, *mono, *mix, *output;
+    std::atomic<float> *medium, *lowCut, *highCut, *horn, *drive, *compression, *room, *wear, *blend, *noise, *crackle, *wow, *flutter, *mono, *mix, *output;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ArchiveSoundProcessor)
 };

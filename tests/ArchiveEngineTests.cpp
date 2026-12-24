@@ -120,7 +120,7 @@ int main()
     }
     { // wow and flutter: the pitch moves by the amount on the panel, at every sample rate
         for (const auto rate : { 44100.0, 96000.0 })
-            for (const auto medium : { ArchiveEngine::Medium::record, ArchiveEngine::Medium::radio })
+            for (const auto medium : { ArchiveEngine::Medium::record, ArchiveEngine::Medium::radio, ArchiveEngine::Medium::film })
             {
                 auto s = open;
                 s.medium = medium;
@@ -138,11 +138,32 @@ int main()
     { // silence in, all dirt off: exact silence out
         auto s = open;
         s.wowPercent = 1.0;
-        s.drive = s.horn = 1.0;
+        s.drive = s.horn = s.wear = s.blend = s.compression = s.room = 1.0;
         CHECK (peak (render ({ Signal (48000, 0.0f), Signal (48000, 0.0f) }, s).left) < 1.0e-12);
     }
+    { // wear and blend: still mono when mono is on, and a silent side stays silent when it is off
+        auto s = open;
+        s.wear = s.blend = s.noise = s.crackle = 0.7;
+        const auto in = Stereo { sine (440.0, 48000.0, 1.0), Signal (48000, 0.0f) };
+        const auto folded = render (in, s);
+        CHECK (folded.left == folded.right);
+        s.noise = s.crackle = 0.0;
+        s.mono = false;
+        CHECK (peak (render (in, s).right) < 1.0e-6);
+        CHECK (std::abs (gainAt (440.0, s)) < 4.0);
+    }
+    { // blend: the noise passes the same filters as the music
+        auto s = Settings();
+        s.highCutHz = 1500.0;
+        s.noise = 0.8;
+        const Signal silence (96000, 0.0f);
+        const auto onTop = rms (render ({ silence, silence }, s).left, 24000);
+        s.blend = 1.0;
+        const auto through = rms (render ({ silence, silence }, s).left, 24000);
+        CHECK (decibels (through / onTop) < -1.0 && decibels (through / onTop) > -20.0);
+    }
     { // noise and crackle: louder with the knob, about equally loud at every sample rate, gone when stopped
-        for (const auto medium : { ArchiveEngine::Medium::record, ArchiveEngine::Medium::radio })
+        for (const auto medium : { ArchiveEngine::Medium::record, ArchiveEngine::Medium::radio, ArchiveEngine::Medium::film })
         {
             const auto level = [&] (double noise, double crackle, double rate)
             {
@@ -171,9 +192,39 @@ int main()
         run (engine, silence, s);
         CHECK (peak (run (engine, silence, s).left) < 1.0e-4);
     }
+    { // compression: levels move towards -18 dB, and that level itself stays
+        auto s = open;
+        const auto gain = [&] (double level)
+        {
+            const auto in = sine (1000.0, 48000.0, 3.0, std::pow (10.0, level / 20.0));
+            return decibels (rms (render ({ in, in }, s).left, 96000) / rms (in, 96000));
+        };
+        CHECK (std::abs (gain (-6.0)) < 0.1);
+        s.compression = 1.0;
+        std::printf ("compression: -6 dB %+.1f, -18 dB %+.1f, -30 dB %+.1f, -60 dB %+.1f\n", gain (-6.0), gain (-18.0), gain (-30.0), gain (-60.0));
+        CHECK (std::abs (gain (-18.0)) < 1.0);
+        CHECK (std::abs (gain (-6.0) + 9.6) < 1.0);
+        CHECK (std::abs (gain (-30.0) - 9.6) < 1.0);
+        CHECK (gain (-60.0) < 15.5);
+    }
+    { // room: a tail that is gone within about a second and a half, at every sample rate
+        for (const auto rate : { 44100.0, 96000.0 })
+        {
+            auto s = open;
+            s.room = 1.0;
+            const auto n = (std::size_t) rate;
+            auto in = sine (500.0, rate, 3.0);
+            std::fill (in.begin() + (std::ptrdiff_t) n / 2, in.end(), 0.0f);
+            const auto out = render ({ in, in }, s, rate).left;
+            const Signal early (out.begin() + (std::ptrdiff_t) (n * 6 / 10), out.begin() + (std::ptrdiff_t) (n * 7 / 10));
+            std::printf ("room: %.1f dB after 0.1 s, %.1f dB after 1.5 s\n", decibels (rms (early)), decibels (rms (out, 2 * n)));
+            CHECK (rms (early) > 0.005);
+            CHECK (decibels (rms (out, 2 * n)) < -85.0);
+        }
+    }
     { // the block size of the host makes no difference
         auto s = Settings();
-        s.noise = s.crackle = s.drive = s.horn = 0.5;
+        s.noise = s.crackle = s.drive = s.horn = s.compression = s.room = s.wear = s.blend = 0.5;
         s.wowPercent = 0.5;
         const auto in = Stereo { sine (440.0, 48000.0, 1.0), sine (550.0, 48000.0, 1.0) };
         const auto a = render (in, s, 48000.0, 512), b = render (in, s, 48000.0, 37), c = render (in, s, 48000.0, 1);
@@ -221,10 +272,11 @@ int main()
             for (int i = 0; i < 16; ++i)
             {
                 Settings s;
-                s.medium = i % 2 ? ArchiveEngine::Medium::radio : ArchiveEngine::Medium::record;
+                s.medium = (ArchiveEngine::Medium) (i % 3);
                 s.lowCutHz = i % 3 ? 20.0 : 1000.0;
                 s.highCutHz = i % 2 ? 16000.0 : 1500.0;
                 s.horn = s.drive = s.noise = s.crackle = i % 4 ? 1.0 : 0.0;
+                s.compression = s.room = s.wear = s.blend = i % 3 ? 1.0 : 0.0;
                 s.wowPercent = 1.5;
                 s.flutterPercent = 0.5;
                 s.mono = i % 5 != 0;

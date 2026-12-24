@@ -13,6 +13,10 @@ ArchiveSoundProcessor::ArchiveSoundProcessor()
     highCut = raw ("highCut");
     horn = raw ("horn");
     drive = raw ("drive");
+    compression = raw ("compression");
+    room = raw ("room");
+    wear = raw ("wear");
+    blend = raw ("blend");
     noise = raw ("noise");
     crackle = raw ("crackle");
     wow = raw ("wow");
@@ -46,15 +50,19 @@ juce::AudioProcessorValueTreeState::ParameterLayout ArchiveSoundProcessor::creat
     const juce::NormalisableRange<float> percent { 0.0f, 100.0f, 1.0f };
 
     layout.add (std::make_unique<juce::AudioParameterChoice> (
-        juce::ParameterID { "medium", 1 }, "Medium", juce::StringArray { "78 rpm", "Radio" }, (int) first.radio));
+        juce::ParameterID { "medium", 1 }, "Medium", juce::StringArray { "78 rpm", "Radio", "Film" }, (int) first.medium));
     addFloat ("lowCut", "Low cut", frequency (20.0f, 1000.0f), first.lowCut, "Hz", 0);
     addFloat ("highCut", "High cut", frequency (1500.0f, 16000.0f), first.highCut, "Hz", 0);
     addFloat ("horn", "Horn", percent, first.horn, "%", 0);
     addFloat ("drive", "Drive", percent, first.drive, "%", 0);
+    addFloat ("compression", "Compression", percent, first.compression, "%", 0);
     addFloat ("noise", "Noise", percent, first.noise, "%", 0);
     addFloat ("crackle", "Crackle", percent, first.crackle, "%", 0);
     addFloat ("wow", "Wow", { 0.0f, (float) ArchiveEngine::maxWowPercent, 0.01f }, first.wow, "%", 2);
     addFloat ("flutter", "Flutter", { 0.0f, (float) ArchiveEngine::maxFlutterPercent, 0.01f }, first.flutter, "%", 2);
+    addFloat ("wear", "Wear", percent, first.wear, "%", 0);
+    addFloat ("blend", "Blend", percent, first.blend, "%", 0);
+    addFloat ("room", "Room", percent, first.room, "%", 0);
     layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "mono", 1 }, "Mono", true));
     addFloat ("mix", "Mix", percent, 100.0f, "%", 0);
     addFloat ("output", "Output", { -24.0f, 12.0f, 0.1f }, first.output, "dB", 1);
@@ -80,11 +88,15 @@ bool ArchiveSoundProcessor::isBusesLayoutSupported (const BusesLayout& layout) c
 ArchiveEngine::Settings ArchiveSoundProcessor::currentSettings() const
 {
     ArchiveEngine::Settings s;
-    s.medium = medium->load() > 0.5f ? ArchiveEngine::Medium::radio : ArchiveEngine::Medium::record;
+    s.medium = (Medium) juce::roundToInt (medium->load());
     s.lowCutHz = lowCut->load();
     s.highCutHz = highCut->load();
     s.horn = horn->load() * 0.01;
     s.drive = drive->load() * 0.01;
+    s.compression = compression->load() * 0.01;
+    s.room = room->load() * 0.01;
+    s.wear = wear->load() * 0.01;
+    s.blend = blend->load() * 0.01;
     s.noise = noise->load() * 0.01;
     s.crackle = crackle->load() * 0.01;
     s.wowPercent = wow->load();
@@ -139,8 +151,9 @@ void ArchiveSoundProcessor::processBlockBypassed (juce::AudioBuffer<float>& audi
 
 static std::vector<std::pair<const char*, float>> valuesOf (const Preset& p)
 {
-    return { { "medium", p.radio ? 1.0f : 0.0f }, { "lowCut", p.lowCut }, { "highCut", p.highCut }, { "horn", p.horn },
-             { "drive", p.drive }, { "noise", p.noise }, { "crackle", p.crackle }, { "wow", p.wow },
+    return { { "medium", (float) p.medium }, { "lowCut", p.lowCut }, { "highCut", p.highCut }, { "horn", p.horn },
+             { "drive", p.drive }, { "compression", p.compression }, { "room", p.room },
+             { "wear", p.wear }, { "blend", p.blend }, { "noise", p.noise }, { "crackle", p.crackle }, { "wow", p.wow },
              { "flutter", p.flutter }, { "mono", 1.0f }, { "mix", 100.0f }, { "output", p.output } };
 }
 

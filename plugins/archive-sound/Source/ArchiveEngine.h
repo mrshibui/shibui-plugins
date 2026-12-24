@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The sound of an old record or radio. Plain C++, no JUCE, so the tests can run it on its own.
+// The sound of an old record, radio or film. Plain C++, no JUCE, so the tests can run it on its own.
 //
-//   input > mono > drive > low cut, horn, high cut > wow and flutter > + noise and crackle > mix > output
+//   input > mono > compression > drive > wear > low cut, horn, high cut > wow and flutter > room > mix > output
+//
+// Noise and crackle come in before the compression (blend at 1, one whole with the music) or after the flutter (blend at 0).
 #pragma once
 
 #include <algorithm>
@@ -14,7 +16,7 @@
 class ArchiveEngine
 {
 public:
-    enum class Medium { record, radio };
+    enum class Medium { record, radio, film };
 
     struct Settings
     {
@@ -22,6 +24,8 @@ public:
         double lowCutHz = 150.0, highCutHz = 5000.0;
         double horn = 0.0, drive = 0.0;               // 0 to 1
         double noise = 0.0, crackle = 0.0;            // 0 to 1
+        double compression = 0.0, room = 0.0;         // 0 to 1
+        double wear = 0.0, blend = 0.0;               // 0 to 1
         double wowPercent = 0.0, flutterPercent = 0.0; // peak pitch deviation
         bool mono = true;
         double mix = 1.0;                             // 0 to 1
@@ -45,10 +49,22 @@ public:
             channel = {};
             channel.wetLine.assign (size, 0.0f);
             channel.dryLine.assign (size, 0.0f);
+            channel.room.prepare (sampleRate);
         }
         mask = size - 1;
         writePosition = 0;
         controlCounter = 0;
+        envelope = 0.0;
+        wearRandom.state = random.state ^ 0x9e3779b9u;
+        if (wearRandom.state == 0)
+            wearRandom.state = 1;
+        grainCoefficient = 1.0 - std::exp (-2.0 * pi * 2000.0 / sampleRate);
+        grainScale = std::sqrt (3.0 * (2.0 - grainCoefficient) / grainCoefficient);   // to an rms of 1
+        dullCoefficient = 1.0 - std::exp (-2.0 * pi * 1500.0 / sampleRate);
+        sag = { 0.0, 0.0, 1.0 - std::exp (-1.0 / (0.08 * sampleRate)) };
+        squeeze = { 1.0, 1.0, 1.0 - std::exp (-1.0 / (0.002 * sampleRate)) };
+        attackCoefficient = 1.0 - std::exp (-1.0 / (0.004 * sampleRate));
+        releaseCoefficient = 1.0 - std::exp (-1.0 / (0.18 * sampleRate));
         random.state = seed != 0 ? seed : 1;
         wowPhase = flutterPhase = platterPhase = humPhase = 0.0;
         drift = {};
@@ -60,7 +76,7 @@ public:
 
         const auto fast = 1.0 - std::exp (-1.0 / (0.02 * sampleRate));
         const auto slow = 1.0 - std::exp (-1.0 / (0.15 * sampleRate));
-        for (auto* s : { &mono, &mix, &gain, &medium, &noise, &crackle, &wow, &flutter, &driveMix, &driveGain })
+        for (auto* s : { &mono, &mix, &gain, &medium, &film, &compression, &room, &wear, &blend, &noise, &crackle, &wow, &flutter, &driveMix, &driveGain })
             s->coefficient = fast;
         running.coefficient = slow;
         controlCoefficient = 1.0 - std::exp (-controlInterval / (0.03 * sampleRate));
@@ -80,7 +96,12 @@ public:
         for (int i = 0; i < numSamples; ++i)
         {
             if (controlCounter == 0)
+            {
                 updateFilters();
+                squeeze.target = compressorGain();
+                if (wearRandom.unipolar() < 9.0 * controlInterval / sampleRate)
+                    sag.target = wearRandom.unipolar();
+            }
             controlCounter = (controlCounter + 1) % controlInterval;
 
             std::array<double, 2> in {};
@@ -97,20 +118,40 @@ public:
             const auto mixNow = mix.next(), gainNow = gain.next();
             const auto driveMixNow = driveMix.next(), driveGainNow = driveGain.next();
             const auto driveTrim = std::pow (driveGainNow, -0.6);
+            const auto roomNow = room.next(), squeezeNow = squeeze.next();
+            compression.next();
+            const auto wearNow = wear.next(), blendNow = blend.next(), sagNow = sag.next();
+
+            // One detector for both sides, so that the stereo picture stays in place.
+            const auto power = std::max (in[0] * in[0] + monoNow * (middle * middle - in[0] * in[0]),
+                                         in[1] * in[1] + monoNow * (middle * middle - in[1] * in[1]));
+            envelope += (power > envelope ? attackCoefficient : releaseCoefficient) * (power - envelope);
 
             for (int c = 0; c < active; ++c)
             {
                 auto& channel = channels[(std::size_t) c];
                 auto x = in[(std::size_t) c] + monoNow * (middle - in[(std::size_t) c]);
+                x = (x + blendNow * dirt[(std::size_t) c]) * squeezeNow;
 
                 x += driveMixNow * (channel.saturate (x * driveGainNow) * driveTrim - x);
+
+                // Wear works on the sound itself: loud parts lose detail, the level sags, and a grain follows the music.
+                channel.dull += dullCoefficient * (x - channel.dull);
+                const auto grainInput = c == 0 || monoNow < 0.5 ? wearRandom.bipolar() : 0.0;
+                channel.grain += grainCoefficient * (grainInput - channel.grain);
+                const auto grain = grainScale * (c == 0 ? channel.grain : monoNow < 0.5 ? channel.grain : channels[0].grain);
+                const auto loss = wearNow * std::min (1.0, 2.5 * std::sqrt (envelope));
+                x += loss * 0.7 * (channel.dull - x);
+                x *= 1.0 - wearNow * 0.3 * sagNow + wearNow * 0.3 * std::clamp (grain, -3.0, 3.0);
+
                 for (auto& filter : channel.tone)
                     x = filter.process (x);
 
                 channel.wetLine[writePosition] = (float) x;
                 channel.dryLine[writePosition] = (float) in[(std::size_t) c];
 
-                const auto wet = read (channel.wetLine, delay) + dirt[(std::size_t) c];
+                auto wet = read (channel.wetLine, delay) + (1.0 - blendNow) * dirt[(std::size_t) c];
+                wet += roomNow * channel.room.process (wet);
                 const auto dry = (double) channel.dryLine[(writePosition - (std::size_t) latency) & mask];
                 audio[c][i] = (float) (gainNow * (dry + mixNow * (wet - dry)));
             }
@@ -208,8 +249,50 @@ private:
                  Coefficients::lowPass (highCut, 0.5412, rate), Coefficients::lowPass (highCut, 1.3066, rate) };
     }
 
+    // Four delays that feed each other, with less treble on every round: a small hall of about 0.9 seconds.
+    struct Room
+    {
+        static constexpr std::array<double, 4> seconds { 0.0311, 0.0373, 0.0437, 0.0531 };
+        std::array<std::vector<float>, 4> lines;
+        std::array<std::size_t, 4> position {};
+        std::array<double, 4> feedback {}, damped {};
+        double damping = 1.0;
+
+        void prepare (double rate)
+        {
+            for (std::size_t i = 0; i < 4; ++i)
+            {
+                lines[i].assign ((std::size_t) std::max (1.0, seconds[i] * rate), 0.0f);
+                feedback[i] = std::pow (10.0, -3.0 * seconds[i] / 0.9);
+            }
+            position = {};
+            damped = {};
+            damping = 1.0 - std::exp (-2.0 * pi * 2800.0 / rate);
+        }
+        double process (double x) noexcept
+        {
+            std::array<double, 4> out {};
+            for (std::size_t i = 0; i < 4; ++i)
+            {
+                damped[i] += damping * ((double) lines[i][position[i]] - damped[i]);
+                out[i] = damped[i];
+            }
+            const auto a = out[0] + out[1], b = out[0] - out[1], c = out[2] + out[3], d = out[2] - out[3];
+            const std::array<double, 4> mixed { 0.5 * (a + c), 0.5 * (b + d), 0.5 * (a - c), 0.5 * (b - d) };
+            for (std::size_t i = 0; i < 4; ++i)
+            {
+                // The offset keeps the tail away from very small numbers, which are slow to compute.
+                lines[i][position[i]] = (float) (x + feedback[i] * mixed[i] + 1.0e-25);
+                position[i] = position[i] + 1 == lines[i].size() ? 0 : position[i] + 1;
+            }
+            return 0.7 * (out[0] - out[1] + out[2] - out[3]);
+        }
+    };
+
     struct Channel
     {
+        Room room;
+        double dull = 0.0, grain = 0.0;
         std::array<Filter, 7> tone;
         Filter noiseHigh, noiseLow, tick, pop, dirtLow;
         std::vector<float> wetLine, dryLine;
@@ -240,6 +323,11 @@ private:
         mix.target = s.bypassed ? 0.0 : amount (s.mix);
         gain.target = s.bypassed ? 1.0 : std::pow (10.0, s.outputDb / 20.0);
         medium.target = s.medium == Medium::radio ? 1.0 : 0.0;
+        film.target = s.medium == Medium::film ? 1.0 : 0.0;
+        compression.target = amount (s.compression);
+        room.target = amount (s.room);
+        wear.target = amount (s.wear);
+        blend.target = amount (s.blend);
         noise.target = amount (s.noise) * amount (s.noise);
         crackle.target = amount (s.crackle);
         wow.target = std::clamp (s.wowPercent, 0.0, maxWowPercent) * 0.01;
@@ -251,10 +339,17 @@ private:
 
         if (std::exchange (snap, false))
         {
-            for (auto* p : { &mono, &mix, &gain, &medium, &noise, &crackle, &wow, &flutter, &driveMix, &driveGain, &running })
+            for (auto* p : { &mono, &mix, &gain, &medium, &film, &compression, &room, &wear, &blend, &noise, &crackle, &wow, &flutter, &driveMix, &driveGain, &running })
                 p->value = p->target;
             toneNow = toneTarget;
         }
+    }
+
+    // Loud parts down and quiet parts up, around -18 dB. Below -36 dB the gain rises no further.
+    double compressorGain() const noexcept
+    {
+        const auto level = std::max (10.0 * std::log10 (envelope + 1.0e-12) + 0.4, -36.0);
+        return std::pow (10.0, -0.8 * compression.value * (level + 18.0) / 20.0);
     }
 
     void updateFilters() noexcept
@@ -263,7 +358,7 @@ private:
             toneNow[i] += controlCoefficient * (toneTarget[i] - toneNow[i]);
         const auto highCut = std::exp (toneNow[1]);
         const auto tone = makeTone (std::exp (toneNow[0]), highCut, toneNow[2], sampleRate);
-        const auto radio = medium.value;
+        const auto radio = medium.value, filmNow = film.value;
 
         for (auto& channel : channels)
         {
@@ -273,8 +368,8 @@ private:
             channel.noiseLow.c = Coefficients::lowPass (7000.0 - 3500.0 * radio, 0.5, sampleRate);
             channel.tick.c = Coefficients::bandPass (3000.0 - 1200.0 * radio, 0.9, sampleRate);
             channel.pop.c = Coefficients::bandPass (420.0, 0.8, sampleRate);
-            // The surface of a record is heard outside the range of the recording; radio noise goes through the speaker.
-            channel.dirtLow.c = Coefficients::lowPass (highCut * (1.7 - 0.7 * radio), 0.7, sampleRate);
+            // The surface of a record is heard outside the range of the recording; other noise goes through the speaker.
+            channel.dirtLow.c = Coefficients::lowPass (highCut * (1.7 - 0.7 * radio - 0.5 * filmNow), 0.7, sampleRate);
         }
     }
 
@@ -322,7 +417,7 @@ private:
 
     std::array<double, 2> nextDirt (double monoNow) noexcept
     {
-        const auto radio = medium.next();
+        const auto radio = medium.next(), filmNow = film.next(), record = 1.0 - radio - filmNow;
         const auto runningNow = running.next();
         const auto noiseNow = noise.next() * runningNow, crackleNow = crackle.next();
         const auto side = 1.0 - monoNow;
@@ -332,10 +427,10 @@ private:
 
         // Hiss. In stereo the second channel gets its own noise.
         const auto hissA = random.bipolar(), hissB = random.bipolar();
-        const auto swish = 1.0 + (1.0 - radio) * 0.3 * std::sin (2.0 * pi * platterPhase);
+        const auto swish = 1.0 + record * 0.3 * std::sin (2.0 * pi * platterPhase);
         rumble += rumbleCoefficient * (random.bipolar() - rumble);
-        const auto low = (1.0 - radio) * rumble * 1.5 * std::sqrt (sampleRate / 48000.0)
-                       + radio * 0.05 * (std::sin (2.0 * pi * humPhase) + 0.4 * std::sin (4.0 * pi * humPhase));
+        const auto low = record * rumble * 1.5 * std::sqrt (sampleRate / 48000.0)
+                       + (radio + filmNow) * 0.05 * (std::sin (2.0 * pi * humPhase) + 0.4 * std::sin (4.0 * pi * humPhase));
 
         // Crackle: many small ticks, a few pops, and scratches that return on every turn of the record.
         std::array<double, 2> tick {}, pop {};
@@ -347,7 +442,7 @@ private:
             target[1] += signedLevel * (1.0 + pan);
         };
         const auto perSample = crackleNow / sampleRate;
-        if (random.unipolar() < perSample * (45.0 - 38.0 * radio))
+        if (random.unipolar() < perSample * (45.0 - 38.0 * radio - 27.0 * filmNow))
         {
             const auto u = random.unipolar();
             const auto level = 0.08 + 0.9 * u * u * u * u;
@@ -364,7 +459,7 @@ private:
             if (random.unipolar() < perSample * 1.5)
                 strike (pop, 0.4 + 0.6 * random.unipolar());
             for (auto& scratch : scratches)
-                if (platterPhase >= scratch.phase && platterPhase < scratch.phase + recordRevsPerSecond / sampleRate && crackleNow > 0.35)
+                if (filmNow < 0.5 && platterPhase >= scratch.phase && platterPhase < scratch.phase + recordRevsPerSecond / sampleRate && crackleNow > 0.35)
                     strike (pop, scratch.level * (crackleNow - 0.35) * (0.6 + 0.4 * random.unipolar()));
         }
         burst *= burstDecay;
@@ -392,7 +487,11 @@ private:
     bool snap = true;
 
     std::array<Channel, 2> channels;
-    Smoothed mono, mix, gain, medium, noise, crackle, wow, flutter, driveMix, driveGain, running;
+    Smoothed squeeze, sag;
+    Random wearRandom;   // of its own, so that wear does not change the crackle
+    double grainCoefficient = 1.0, grainScale = 1.0, dullCoefficient = 1.0;
+    double envelope = 0.0, attackCoefficient = 1.0, releaseCoefficient = 1.0;
+    Smoothed mono, mix, gain, medium, film, compression, room, wear, blend, noise, crackle, wow, flutter, driveMix, driveGain, running;
     std::array<double, 3> toneNow {}, toneTarget {};
     double controlCoefficient = 1.0;
 

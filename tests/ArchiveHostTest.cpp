@@ -154,7 +154,7 @@ static int run (const juce::String& id)
     play (440.0, 0.5f, 0.5f);
     check (play (440.0, 0.0f, 0.0f).first > -70.0, "noise is back after new sound");
 
-    for (const auto* name : { "Noise", "Crackle", "Wow", "Flutter", "Horn", "Drive" })
+    for (const auto* name : { "Noise", "Crackle", "Wow", "Flutter", "Horn", "Drive", "Compression", "Wear", "Room" })
         set (name, 0.0f);
     play (1000.0, 0.0f, 0.0f);
     check (play (1000.0, 0.0f, 0.0f).first < -120.0, "noise and crackle at zero are silent");
@@ -187,7 +187,11 @@ static int run (const juce::String& id)
     for (int round = 0; round < 10; ++round)
     {
         for (auto* p : plugin->getParameters())
-            p->setValueNotifyingHost (p->isBoolean() || p->getNumSteps() == 2 ? (float) random.nextInt (2) : random.nextFloat());
+            {
+            // A choice of a few must get one of its own values; the sliders get anything.
+            const auto steps = p->isBoolean() ? 2 : p->getNumSteps();
+            p->setValueNotifyingHost (steps <= 4 ? (float) random.nextInt (steps) / (float) (steps - 1) : random.nextFloat());
+        }
         play (1000.0, 0.1f, 0.1f);
         juce::MemoryBlock saved;
         plugin->getStateInformation (saved);

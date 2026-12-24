@@ -41,8 +41,8 @@ private:
     Look look;
     juce::TooltipWindow tooltips { this };
 
-    std::array<std::unique_ptr<Control>, 10> controls;   // left column first, then the right column
-    juce::TextButton record { "78 RPM" }, radio { "RADIO" };
+    std::array<std::unique_ptr<Control>, 14> controls;   // left column first, then the right column
+    juce::TextButton record { "78 RPM" }, radio { "RADIO" }, film { "FILM" };
     juce::ToggleButton mono { "Mono" };
     juce::ComboBox presetMenu;
     juce::ParameterAttachment mediumAttachment;

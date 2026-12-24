@@ -62,30 +62,37 @@ ArchiveSoundEditor::ArchiveSoundEditor (ArchiveSoundProcessor& p)
       mediumAttachment (*p.parameters.getParameter ("medium"), [this] (float value)
                         {
                             record.setToggleState (value < 0.5f, juce::dontSendNotification);
-                            radio.setToggleState (value >= 0.5f, juce::dontSendNotification);
+                            radio.setToggleState (value >= 0.5f && value < 1.5f, juce::dontSendNotification);
+                            film.setToggleState (value >= 1.5f, juce::dontSendNotification);
                         }),
       monoAttachment (p.parameters, "mono", mono)
 {
     setLookAndFeel (&look);
 
-    static constexpr const char* specs[10][3] {
+    static constexpr const char* specs[14][3] {
         { "lowCut",  "LOW CUT",  "Removes the bass, as old equipment did." },
         { "highCut", "HIGH CUT", "Removes the treble, as old equipment did." },
         { "horn",    "HORN",     "Resonances of a gramophone horn or a small speaker." },
         { "drive",   "DRIVE",    "Distortion of a recording that was cut too loud." },
+        { "compression", "COMPRESSION", "Loud parts down and quiet parts up, as radio stations and film studios did." },
+        { "wear",    "WEAR",     "Damage to the sound itself: lost detail, a sagging level and a grain that follows the music." },
         { "mix",     "MIX",      "Balance between the original and the archive sound." },
-        { "noise",   "NOISE",    "78 rpm: surface noise. Radio: static and hum." },
-        { "crackle", "CRACKLE",  "78 rpm: ticks, pops and scratches. Radio: bursts of static." },
+        { "noise",   "NOISE",    "78 rpm: surface noise. Radio and film: hiss and hum." },
+        { "crackle", "CRACKLE",  "78 rpm: ticks, pops and scratches. Radio: bursts of static. Film: ticks from dust." },
+        { "blend",   "BLEND",    "At 100 % noise and crackle go through the same equipment as the music. At 0 % they lie on top." },
         { "wow",     "WOW",      "Slow pitch movement, once per turn of the record. The value is the largest deviation." },
         { "flutter", "FLUTTER",  "Fast pitch movement. The value is the largest deviation." },
+        { "room",    "ROOM",     "The hall or living room in which the old equipment plays." },
         { "output",  "OUTPUT",   "Volume after everything else." } };
     for (size_t i = 0; i < controls.size(); ++i)
         controls[i] = std::make_unique<Control> (*this, specs[i][0], specs[i][1], specs[i][2]);
 
     record.onClick = [this] { mediumAttachment.setValueAsCompleteGesture (0.0f); };
     radio.onClick  = [this] { mediumAttachment.setValueAsCompleteGesture (1.0f); };
+    film.onClick   = [this] { mediumAttachment.setValueAsCompleteGesture (2.0f); };
     record.setTooltip ("Noise and wow of a 78 rpm record.");
     radio.setTooltip ("Noise and drift of a radio.");
+    film.setTooltip ("Noise of the sound track beside an old film.");
     mono.setTooltip ("Adds left and right together. The noise follows.");
 
     for (size_t i = 0; i < presets.size(); ++i)
@@ -94,11 +101,11 @@ ArchiveSoundEditor::ArchiveSoundEditor (ArchiveSoundProcessor& p)
     presetMenu.setTextWhenNothingSelected ("Own setting");
     presetMenu.onChange = [this] { archive.applyPreset (presetMenu.getSelectedId() - 1); repaint(); };
 
-    for (auto* c : std::initializer_list<juce::Component*> { &record, &radio, &mono, &presetMenu })
+    for (auto* c : std::initializer_list<juce::Component*> { &record, &radio, &film, &mono, &presetMenu })
         addAndMakeVisible (c);
     mediumAttachment.sendInitialUpdate();
 
-    setSize (640, 424);
+    setSize (640, 520);
     timerCallback();
     startTimerHz (10);
 }
@@ -115,6 +122,8 @@ void ArchiveSoundEditor::resized()
     auto header = area.removeFromTop (30);
     mono.setBounds (header.removeFromRight (84).withSizeKeepingCentre (84, 26));
     header.removeFromRight (14);
+    film.setBounds (header.removeFromRight (74).withSizeKeepingCentre (74, 26));
+    header.removeFromRight (4);
     radio.setBounds (header.removeFromRight (74).withSizeKeepingCentre (74, 26));
     header.removeFromRight (4);
     record.setBounds (header.removeFromRight (74).withSizeKeepingCentre (74, 26));
@@ -126,10 +135,10 @@ void ArchiveSoundEditor::resized()
     area.removeFromTop (14);
     auto left = area.removeFromLeft ((area.getWidth() - 28) / 2);
     auto right = area.withTrimmedLeft (28);
-    for (size_t i = 0; i < 5; ++i)
+    for (size_t i = 0; i < 7; ++i)
     {
         controls[i]->slider.setBounds (left.removeFromTop (48).withTrimmedTop (18).withHeight (26));
-        controls[i + 5]->slider.setBounds (right.removeFromTop (48).withTrimmedTop (18).withHeight (26));
+        controls[i + 7]->slider.setBounds (right.removeFromTop (48).withTrimmedTop (18).withHeight (26));
     }
 }
 
