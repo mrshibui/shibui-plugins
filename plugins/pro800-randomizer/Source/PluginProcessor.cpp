@@ -2,6 +2,17 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+namespace
+{
+    // JUCE calls a whole number continuous. Logic then draws a slope from one find to the next, which would play every
+    // find in between, and leaves out small steps when it records.
+    struct WholeNumber final : juce::AudioParameterInt
+    {
+        using juce::AudioParameterInt::AudioParameterInt;
+        bool isDiscrete() const override { return true; }
+    };
+}
+
 juce::AudioProcessor::BusesProperties RandomizerProcessor::makeBuses()
 {
    #if JucePlugin_IsMidiEffect
@@ -17,7 +28,7 @@ RandomizerProcessor::RandomizerProcessor()
 {
     addParameter (newSound = new juce::AudioParameterBool ({ "new", 1 }, "New Sound", false));
     addParameter (vary = new juce::AudioParameterBool ({ "vary", 1 }, "Vary", false));
-    addParameter (find = new juce::AudioParameterInt ({ "find", 1 }, "Find", 0, RandomizerEngine::maxFinds, 0));
+    addParameter (find = new WholeNumber ({ "find", 1 }, "Find", 0, RandomizerEngine::maxFinds, 0));
     for (auto* p : getParameters())
         p->addListener (this);
 
@@ -33,6 +44,7 @@ RandomizerProcessor::~RandomizerProcessor()
         p->removeListener (this);
     engine.shutdown();
     cancelPendingUpdate();
+    stopTimer();
 }
 
 bool RandomizerProcessor::isBusesLayoutSupported (const BusesLayout& layout) const
@@ -90,15 +102,25 @@ void RandomizerProcessor::handleAsyncUpdate()
     if (vary->get())     *vary = false;
     if (const auto number = engine.getFind(); find->get() != number)
     {
-        // As a gesture, so that the host can record the finds you choose. Not while a project opens.
-        if (changed) find->beginChangeGesture();
+        // As a gesture, so that the host can record the finds you choose. Not while a project opens. Logic records the
+        // old value when the gesture ends at once, so hold on for a moment, like a hand on a knob.
+        if (changed && ! std::exchange (holdsFind, true))
+            find->beginChangeGesture();
         *find = number;
-        if (changed) find->endChangeGesture();
+        if (holdsFind)
+            startTimer (200);
     }
     showing = std::thread::id();
 
     if (changed)
         updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+}
+
+void RandomizerProcessor::timerCallback()
+{
+    stopTimer();
+    if (std::exchange (holdsFind, false))
+        find->endChangeGesture();
 }
 
 void RandomizerProcessor::getStateInformation (juce::MemoryBlock& destination)

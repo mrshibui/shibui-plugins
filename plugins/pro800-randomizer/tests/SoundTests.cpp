@@ -88,6 +88,10 @@ static void bars()
         clock.advance (false, 15.9, {}, 4, 4);
         CHECK (play (clock, 2.0, 3.9, 4, 4, hostTellsBar).bars == 0);   // starting halfway is not a bar line
 
+        BarClock logic;   // starts just before the bar
+        count = play (logic, -0.024, 7.9, 4, 4, hostTellsBar);
+        CHECK (count.bars == 1 && count.beats == 7 && count.firstBar >= 4.0);
+
         BarClock waltz;
         CHECK (play (waltz, 0.0, 8.9, 3, 4, hostTellsBar).bars == 2);
         BarClock eighths;
