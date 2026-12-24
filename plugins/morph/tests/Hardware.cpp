@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The engine on a real JV-1080, by hand. Not an automatic test: it changes the sound that is being edited, so make a
-// backup of the temporary memory first. It never writes to stored patches, and stops when the synth is not in Patch mode.
+// The engine on a real JV-1080, by hand. Not an automatic test: it changes the sound that is being edited. It puts that
+// sound back at the end, also after an error or Ctrl-C, and never writes to stored patches.
 //
 //   morph_hardware <port> <unit> <command>...
+//     mode <0 or 1>                            Performance or Patch mode. This is not put back
+//     part <n>                                 use part n of the performance, for all that follows. Must come first
 //     patch <bank> <n>                         select a patch: bank 3 is PR-A, 4 PR-B, 5 PR-C; n counts from 1
 //     pair <bank> <n> <bank> <n>               store these as A and B, and check the synth at every stage, at each speed
 //     notes <bank> <n> <bank> <n> <seconds>    hold a chord on channel 1 during a morph from A to B
+//     close <bank> <n> <bank> <n>              close the engine at awkward moments, and check that a sound is left
 //     stream <bank> <n> <bank> <n>             a note every 50 ms while it morphs 4 times in 4 seconds, at speed Fast
 //     system                                   show the system settings (reads only)
 //     on <note>, off <note>, wait <ms>         a note on channel 1
@@ -14,6 +17,7 @@
 #include "MorphEngine.h"
 
 #include <CoreFoundation/CoreFoundation.h>
+#include <csignal>
 #include <cstdio>
 
 using namespace recall;
@@ -32,12 +36,16 @@ static void check (bool ok, const juce::String& text)
     log ((ok ? "ok      " : "FAILED  ") + text);
 }
 
+static volatile std::sig_atomic_t interrupted = 0;
+
 template <typename Done>
 static bool waitFor (double seconds, Done done)
 {
     for (const auto end = juce::Time::getMillisecondCounterHiRes() + seconds * 1000.0; juce::Time::getMillisecondCounterHiRes() < end;)
     {
         CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.005, false);
+        if (interrupted != 0)
+            throw Error ("interrupted");
         if (done())
             return true;
     }
@@ -49,7 +57,8 @@ struct Synth
 {
     Port port;
     std::uint8_t device;
-    const std::atomic<bool> stop { false };
+    int part = -1;                         // -1 is Patch mode
+    inline static const std::atomic<bool> stop { false };
 
     PortLink open() const
     {
@@ -60,13 +69,24 @@ struct Synth
         return PortLink (*out, *in, stop, [] (int, int) {});
     }
 
-    static std::uint32_t block (int b) { return jv::address (3, 0, b == 0 ? 0u : 0x10 + 2 * (std::uint32_t) (b - 1), 0); }
+    std::uint32_t block (int b) const
+    {
+        return (part < 0 ? jv::address (3, 0, 0, 0) : jv::address (2, (std::uint32_t) part, 0, 0)) + (b == 0 ? 0u : jv::address (0, 0, 0x10 + 2 * (std::uint32_t) (b - 1), 0));
+    }
+    std::uint8_t mode() const { return part < 0 ? jv::patch : jv::performance; }
+    // Where the number of the patch is chosen: four bytes, the kind of bank first.
+    std::uint32_t choice() const { return part < 0 ? jv::address (0, 0, 0, 2) : jv::address (1, 0, 0x10 + (std::uint32_t) part, 2); }
+
+    void checkMode (PortLink& link) const
+    {
+        if (jv::read (link, device, { jv::panelMode, 1 })[0] != mode())
+            throw Error ("the synth is in another mode");
+    }
 
     morph::jv::Patch read() const
     {
         auto link = open();
-        if (jv::read (link, device, { jv::panelMode, 1 })[0] != jv::patch)
-            throw Error ("the synth is not in Patch mode");
+        checkMode (link);
         morph::jv::Patch patch {};
         for (int b = 0; b < 5; ++b)
         {
@@ -80,10 +100,9 @@ struct Synth
     {
         {
             auto link = open();
-            if (jv::read (link, device, { jv::panelMode, 1 })[0] != jv::patch)
-                throw Error ("the synth is not in Patch mode");
+            checkMode (link);
             const auto n = number - 1;
-            jv::write (link, device, { jv::address (0, 0, 0, 2), { 0, (std::uint8_t) bank, (std::uint8_t) (n >> 4), (std::uint8_t) (n & 15) } });
+            jv::write (link, device, { choice(), { 0, (std::uint8_t) bank, (std::uint8_t) (n >> 4), (std::uint8_t) (n & 15) } });
             link.wait (500);
         }
         const auto patch = read();
@@ -93,6 +112,38 @@ struct Synth
         log ("patch " + juce::String (bank) + ":" + juce::String (number) + " \"" + juce::String (std::string (patch.begin(), patch.begin() + 12)) + "\" tones " + tones);
         return patch;
     }
+};
+
+// Puts the sound back that the synth had.
+struct Restore
+{
+    explicit Restore (const Synth& s) : synth (s), patch (s.read())
+    {
+        auto link = synth.open();
+        chosen = jv::read (link, synth.device, { synth.choice(), 4 });
+    }
+    ~Restore()
+    {
+        interrupted = 0;
+        try
+        {
+            {
+                auto link = synth.open();
+                if (jv::read (link, synth.device, { synth.choice(), 4 }) != chosen)
+                {
+                    jv::write (link, synth.device, { synth.choice(), chosen });
+                    link.wait (500);
+                }
+                for (int b = 0; b < 5; ++b)
+                    jv::write (link, synth.device, { synth.block (b), Bytes (patch.begin() + morph::jv::blockStart (b), patch.begin() + morph::jv::blockStart (b) + morph::jv::blockSize (b)) });
+            }
+            check (synth.read() == patch, "the sound of before is back");
+        }
+        catch (const std::exception& e) { check (false, juce::String ("the sound of before is NOT back: ") + e.what()); }
+    }
+    const Synth synth;
+    const morph::jv::Patch patch;
+    Bytes chosen;
 };
 
 static int different (const morph::jv::Patch& has, const morph::Image& wanted, bool print = true)
@@ -108,7 +159,7 @@ struct Session
 {
     Session (const Synth& s, int bankA, int a, int bankB, int b) : synth (s), engine ([] {})
     {
-        engine.changeSettings ([&] (auto& x) { x.output = x.input = synth.port; x.unit = synth.device + 1; });
+        engine.changeSettings ([&] (auto& x) { x.output = x.input = synth.port; x.unit = synth.device + 1; x.part = synth.part; });
         soundA = synth.select (bankA, a);
         store (0);
         soundB = synth.select (bankB, b);
@@ -127,7 +178,7 @@ struct Session
     {
         // Reading waits for the engine's messages. The time is until the synth has everything.
         const auto from = juce::Time::getMillisecondCounterHiRes();
-        const auto wanted = plan.at (p);
+        const auto wanted = plan.at (p, false);
         auto patch = synth.read();
         while (different (patch, wanted, false) > 0 && juce::Time::getMillisecondCounterHiRes() < from + 6000.0)
         {
@@ -159,7 +210,10 @@ int main (int argc, char** argv)
     if (args.size() < 3)
         return std::puts ("Usage: see Hardware.cpp"), 2;
     ports::initialise();
-    const Synth synth { { 0, args[0].toStdString() }, (std::uint8_t) (args[1].getIntValue() - 1) };
+    Synth synth { { 0, args[0].toStdString() }, (std::uint8_t) (args[1].getIntValue() - 1) };
+    std::signal (SIGINT, [] (int) { interrupted = 1; });
+    std::signal (SIGTERM, [] (int) { interrupted = 1; });
+    std::unique_ptr<Restore> restore;
     std::unique_ptr<juce::MidiOutput> notes;   // another connection to the same port, as a host has
     for (const auto& d : juce::MidiOutput::getAvailableDevices())
         if (d.name.endsWith (args[0]))
@@ -172,6 +226,20 @@ int main (int argc, char** argv)
         {
             const auto command = args[i];
             const auto next = [&] { return args[++i].getIntValue(); };
+            if (command == "part")
+            {
+                synth.part = next() - 1;
+                continue;
+            }
+            if (command == "mode")
+            {
+                auto link = synth.open();
+                jv::write (link, synth.device, { jv::panelMode, { (std::uint8_t) (next() != 0 ? jv::patch : jv::performance) } });
+                link.wait (1000);
+                continue;
+            }
+            if (restore == nullptr)
+                restore = std::make_unique<Restore> (synth);
             if (command == "patch")
             {
                 const auto bank = next();
@@ -243,6 +311,27 @@ int main (int argc, char** argv)
                 player.join();
                 s.arrives (1.0, juce::String (sent) + " notes in between");
             }
+            else if (command == "close")
+            {
+                const auto bankA = next(), a = next(), bankB = next(), b = next();
+                Session s (synth, bankA, a, bankB, b);
+                const auto state = s.engine.getState();
+                for (int ms : { 0, 40, 120, 300, 700, 1600, 1700, 1900 })
+                {
+                    MorphEngine other ([] {});
+                    other.setState (state);   // sends the whole sound after a second and a half
+                    if (ms < 1600)
+                    {
+                        waitFor (10.0, [&] { return other.getView().level == MorphEngine::Level::good; });
+                        other.setPosition (ms % 80 == 0 ? 0.02 : 0.98);
+                        pause (0.03);
+                        other.setPosition (0.5);
+                    }
+                    pause (ms / 1000.0);
+                    other.shutdown();
+                    s.arrives (other.clock.position(), "closed after " + juce::String (ms) + " ms");
+                }
+            }
             else if (command == "system")
             {
                 auto link = synth.open();
@@ -268,7 +357,7 @@ int main (int argc, char** argv)
                 while (position < morph::jv::blockStart (b))
                     --b;
                 auto link = synth.open();
-                jv::write (link, synth.device, { Synth::block (b) + (std::uint32_t) (position - morph::jv::blockStart (b)), { (std::uint8_t) (value & 0x7f) } });
+                jv::write (link, synth.device, { synth.block (b) + (std::uint32_t) (position - morph::jv::blockStart (b)), { (std::uint8_t) (value & 0x7f) } });
                 log ("byte " + juce::String (position) + " = " + juce::String (value));
             }
             else
@@ -276,6 +365,10 @@ int main (int argc, char** argv)
         }
     }
     catch (const std::exception& e) { check (false, e.what()); }
+    if (notes != nullptr)
+        for (int n = 0; n < 128; ++n)
+            notes->sendMessageNow (juce::MidiMessage::noteOff (1, n));
+    restore.reset();
     std::puts (failures == 0 ? "PASS" : "FAIL");
     return failures != 0;
 }

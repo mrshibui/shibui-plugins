@@ -145,7 +145,7 @@ static bool testJv (int part, unsigned seed, int tonesA, int tonesB)
         return memory;
     };
     const auto othersBefore = others();
-    const auto plays = [&] (double p) { return synth.whileLocked ([&] { return jv.image() == plan.at (p); }); };
+    const auto plays = [&] (double p) { return synth.whileLocked ([&] { return jv.image() == plan.at (p, false); }); };
 
     std::atomic<int> changes { 0 };
     MorphEngine engine ([&changes] { ++changes; });
@@ -222,7 +222,7 @@ static bool testJv (int part, unsigned seed, int tonesA, int tonesB)
     CHECK (std::abs (engine.clock.position() - 0.63) < 1.0e-9);
     engine.setPosition (0.0);
     const auto reversed = morph::jv::makePlan (b, a, false);
-    CHECK (waitFor (5.0, [&] { return synth.whileLocked ([&] { return jv.image() == reversed.at (0.0); }); }));
+    CHECK (waitFor (5.0, [&] { return synth.whileLocked ([&] { return jv.image() == reversed.at (0.0, false); }); }));
     engine.swap();
     engine.setPosition (0.5);
     CHECK (waitFor (5.0, [&] { return plays (0.5); }));
@@ -247,12 +247,56 @@ static bool testJv (int part, unsigned seed, int tonesA, int tonesB)
         MorphEngine other ([] {});
         other.setState (state);
         CHECK (waitFor (10.0, [&] { return other.getView().level == Level::warning; }));
-        CHECK (synth.whileLocked ([&] { return jv.image(); }) != plan.at (0.5));
+        CHECK (synth.whileLocked ([&] { return jv.image(); }) != plan.at (0.5, false));
         synth.whileLocked ([&] { jv.jv.device = 0x10; });
         CHECK (waitFor (12.0, [&] { return plays (0.5); }));
     }
     CHECK (changes > 0 && othersBefore == synth.whileLocked (others));
     CHECK (jv.forbidden == 0 && jv.jv.damaged == 0);
+
+    // Closed in the middle of a quick morph, and while a whole sound is on its way: the synth keeps a sound that is heard.
+    const auto closes = [&] (double after, bool moves)
+    {
+        double position = 0.0;
+        {
+            MorphEngine other ([] {});
+            other.setState (state);
+            if (moves)
+            {
+                CHECK (waitFor (10.0, [&] { return plays (0.5) && finished (other) && other.getView().level == Level::good; }));
+                other.setPosition (0.0);
+                pause (0.02);
+                other.setPosition (0.49);
+            }
+            else
+            {
+                synth.whileLocked ([&] { jv.put (sounds::jvPatch (98, 15)); jv.reset(); });
+                waitFor (10.0, [&] { return synth.whileLocked ([&] { return jv.jv.writes; }) > 0; });
+            }
+            pause (after);
+            position = other.clock.position();
+            const auto from = juce::Time::getMillisecondCounterHiRes();
+            other.shutdown();
+            CHECK (juce::Time::getMillisecondCounterHiRes() - from < 1600.0);
+        }
+        pause (0.05);
+        CHECK (plays (position));
+    };
+    for (const auto after : { 0.0, 0.05, 0.15, 0.4 })
+        closes (after, true);
+    closes (0.0, false);
+    closes (0.12, false);
+
+    // Nothing to repair: another sound that was chosen on the synth stays.
+    {
+        MorphEngine other ([] {});
+        other.setState (state);
+        CHECK (waitFor (10.0, [&] { return plays (0.5) && finished (other) && other.getView().level == Level::good; }));
+        pause (0.6);
+        synth.whileLocked ([&] { jv.put (sounds::jvPatch (97, 15)); jv.reset(); });
+        other.shutdown();
+        CHECK (synth.whileLocked ([&] { return jv.jv.writes; }) == 0);
+    }
 
     // The wrong mode is an error with an explanation, and leaves the stored sound as it was.
     synth.whileLocked ([&] { jv.jv.memory[recall::jv1080::panelMode] = part < 0 ? recall::jv1080::performance : recall::jv1080::patch; });
@@ -284,7 +328,7 @@ static void testPro()
     {
         return synth.whileLocked ([&]
         {
-            const auto wanted = plan.at (p);
+            const auto wanted = plan.at (p, false);
             for (std::size_t cc = 0; cc < wanted.size(); ++cc)
                 if (wanted[cc] >= 0 && (! pro.controllers.contains ((int) cc) || pro.controllers[(int) cc] != wanted[cc]))
                     return false;
@@ -311,6 +355,22 @@ static void testPro()
 
     engine.setPosition (0.42);
     CHECK (waitFor (2.0, [&] { return plays (0.42); }));
+
+    // Closed on the way: the synth has what belongs to that place, and every voice is heard.
+    {
+        MorphEngine other ([] {});
+        other.setState (engine.getState());
+        CHECK (waitFor (15.0, [&] { return plays (0.42) && finished (other) && other.getView().level == Level::good; }));
+        other.setPosition (0.9);
+        pause (0.02);
+        other.shutdown();
+        pause (0.05);
+        CHECK (plays (0.9));
+    }
+    engine.setPosition (0.9);
+    engine.setPosition (0.42);
+    engine.send();
+    CHECK (waitFor (15.0, [&] { return finished (engine) && plays (0.42); }));
 
     // Preset A was changed since: the controllers still arrive, and the window says that it is not exact.
     synth.whileLocked ([&] { pro.presets[103] = sounds::proPreset ("Other", 5); });

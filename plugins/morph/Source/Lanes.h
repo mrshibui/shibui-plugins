@@ -43,7 +43,7 @@ inline double dipGain (double p, double at, double width)
     return std::clamp ((std::abs (p - at) / width - silentPart) / (1.0 - silentPart), 0.0, 1.0);
 }
 
-inline int valueAt (const Lane& l, double p)
+inline int valueAt (const Lane& l, double p, bool withDips = true)
 {
     const auto line = [] (double a, double b, double x) { return a + (b - a) * x; };
     const auto round = [] (double v) { return (int) std::floor (v + 0.5); };
@@ -60,7 +60,7 @@ inline int valueAt (const Lane& l, double p)
             const auto level = l.fade == Fade::in ? l.to * curve (std::sin (p * quarterTurn))
                              : l.fade == Fade::out ? l.from * curve (std::cos (p * quarterTurn))
                              : line (l.from, l.to, p);
-            return round (level * dipGain (p, l.at, l.dip));
+            return round (withDips ? level * dipGain (p, l.at, l.dip) : level);
         }
     }
     return l.from;
@@ -80,11 +80,12 @@ struct Plan
     struct Guard { int cell; std::array<int, 2> levels; };
     std::vector<Guard> guards;
 
-    Image at (double p) const
+    // Without dips: for a morph that stands still, or ends. A sound that rests in a dip would stay silent.
+    Image at (double p, bool withDips = true) const
     {
         auto image = start;
         for (const auto& l : lanes)
-            image[(std::size_t) l.cell] = valueAt (l, p);
+            image[(std::size_t) l.cell] = valueAt (l, p, withDips);
         return image;
     }
 

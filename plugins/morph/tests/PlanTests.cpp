@@ -64,6 +64,16 @@ static void testJv()
         CHECK (soundsLike (plan.at (1.0), b, order));
         CHECK (std::is_sorted (plan.marks.begin(), plan.marks.end()) || plan.marks.back() == 0.5);
 
+        for (double p : { 0.0, 0.2, 1.0 / 3.0, 0.4, 0.5, 0.6, 2.0 / 3.0, 0.8, 1.0 })   // at rest something is always heard
+        {
+            const auto image = plan.at (p, false);
+            auto loudest = 0;
+            for (int t = 0; t < 4; ++t)
+                if (get (image, on (t)) != 0)
+                    loudest = std::max (loudest, get (image, cell (t, jv::toneLevel)));
+            CHECK (loudest > 60);
+        }
+
         auto before = plan.at (0.0);
         for (int step = 1; step <= 400; ++step)
         {

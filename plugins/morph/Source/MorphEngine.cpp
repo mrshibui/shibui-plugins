@@ -13,6 +13,8 @@ namespace
     constexpr auto retryTime  = 5s;
     constexpr auto patience   = 15min;
     constexpr auto ownStep    = 20ms;     // when the host does not run the plug-in
+    constexpr auto restTime   = 400ms;    // a morph that does not move for this long stands still
+    constexpr auto lastWords  = 1500ms;   // the longest that closing the plug-in may take
 
     // The pause after a message, in ms. Roland asks for about 20 ms (JV-1010 manual); a JV-2080 was measured to take
     // 10 ms. The PRO-800 is not documented: the web version of the Randomizer uses 3 ms.
@@ -92,10 +94,14 @@ MorphEngine::~MorphEngine()
 
 void MorphEngine::shutdown()
 {
+    if (! thread.joinable())
+        return;
     stop = true;
     wake();
-    if (thread.joinable())
-        thread.join();
+    for (const auto end = Clock::now() + lastWords; ! finished && Clock::now() < end;)
+        std::this_thread::sleep_for (2ms);
+    abandon = true;
+    thread.join();
 }
 
 //==============================================================================
@@ -175,7 +181,7 @@ void MorphEngine::changeSettings (const std::function<void (Settings&)>& change)
         {
             // Another place. Do not replace the sound there until the person asks for it or moves the morph.
             ++epoch;
-            prepared = gaveUp = false;
+            prepared = gaveUp = halfSent = false;
             prepareAt.reset();
             hasMoved = false;
             status.clear();
@@ -268,6 +274,7 @@ void MorphEngine::run()
     {
         const auto now = Clock::now();
         const auto hostIsSilent = moveWithoutHost();
+        const auto rest = untilRest();
 
         int storeNow = -1;
         bool prepareNow = false;
@@ -308,7 +315,7 @@ void MorphEngine::run()
             else if (sendDifferences())
                 continue;
         }
-        catch (const recall::Stopped&)   { return; }
+        catch (const recall::Stopped&)   { break; }
         catch (const std::exception& e) { failed (e, storeNow < 0 && dynamic_cast<const recall::NoReply*> (&e) != nullptr, startedAt); }
 
         if (storeNow >= 0 || prepareNow)
@@ -318,6 +325,8 @@ void MorphEngine::run()
             continue;
         }
 
+        if (rest)
+            time = time ? std::min (*time, *rest) : *rest;
         if (clock.isMoving() && hostIsSilent)
             time = time ? std::min<Clock::duration> (*time, ownStep) : Clock::duration (ownStep);
         else if (clock.isMoving())
@@ -326,6 +335,62 @@ void MorphEngine::run()
                                                  : DISPATCH_TIME_FOREVER);
         while (dispatch_semaphore_wait (semaphore, DISPATCH_TIME_NOW) == 0) {}
     }
+    leaveAudible();
+    finished = true;
+}
+
+std::optional<MorphEngine::Clock::duration> MorphEngine::untilRest()
+{
+    const auto now = Clock::now();
+    if (const auto p = clock.position(); p < lastPosition || p > lastPosition)
+    {
+        lastPosition = p;
+        movedAt = now;
+    }
+    const auto left = movedAt + restTime - now;
+    rests = left <= 0s;
+    const std::scoped_lock lock (mutex);
+    if (rests || ! prepared || ! plan || plan->at (lastPosition) == plan->at (lastPosition, false))
+        return {};
+    return left + 1ms;
+}
+
+// The plug-in closes. A morph can stop just when a voice is silent, or when half of a sound was sent. When the synth has
+// what it should have, nothing is sent: the person may have chosen another sound on it.
+void MorphEngine::leaveAudible()
+{
+    const std::scoped_lock lock (mutex);
+    if (! plan || ! (prepared || halfSent))
+        return;
+    const auto image = plan->at (clock.position(), false);
+    if (prepared && known == image)
+        return;
+    try
+    {
+        const auto outputs = recall::ports::outputs();
+        const auto* output = recall::ports::find (outputs, settings.output);
+        if (output == nullptr)
+            return;
+        recall::PortLink link (*output, {}, abandon, [] (int, int) {});
+        if (settings.synth == SynthType::jv1080)
+        {
+            for (int b = 0; b < 5; ++b)
+            {
+                const auto from = image.begin() + morph::jv::blockStart (b);
+                if (! prepared || ! std::equal (from, from + morph::jv::blockSize (b), known.begin() + morph::jv::blockStart (b)))
+                    recall::jv1080::write (link, (std::uint8_t) (settings.unit - 1),
+                                           { blockAddress (settings.part, b), bytesOf (image, morph::jv::blockStart (b), morph::jv::blockSize (b)) });
+            }
+        }
+        else
+            for (std::size_t cc = 0; cc < image.size(); ++cc)
+                if (image[cc] >= 0 && (! prepared || known[cc] != image[cc]))
+                {
+                    link.send ({ (std::uint8_t) (0xb0 | channel), (std::uint8_t) cc, (std::uint8_t) image[cc] });
+                    link.wait (4);
+                }
+    }
+    catch (const std::exception&) {}   // the synth is gone, or it takes too long
 }
 
 void MorphEngine::failed (const std::exception& e, bool tryAgain, std::uint32_t startedAt)
@@ -407,10 +472,16 @@ void MorphEngine::prepare (const Settings& s, std::uint32_t startedAt)
         if (! plan)
             return;
         prepared = false;
-        image = plan->at (clock.position());
+        image = plan->at (clock.position(), false);
         a = *sides()[0];
     }
 
+    const auto startsSending = [this, startedAt] (std::uint8_t onChannel)
+    {
+        const std::scoped_lock lock (mutex);
+        halfSent = epoch == startedAt;
+        channel = onChannel;
+    };
     auto newLevel = Level::good;
     juce::String text ("Ready.");
     std::uint8_t newChannel = 0;
@@ -426,6 +497,7 @@ void MorphEngine::prepare (const Settings& s, std::uint32_t startedAt)
             write (*link, device, mode);
             link->wait (400);   // the JV loads its own patch or performance first
         }
+        startsSending (0);
         for (int b = 0; b < 5; ++b)
             write (*link, device, { blockAddress (s.part, b), bytesOf (image, morph::jv::blockStart (b), morph::jv::blockSize (b)) });
 
@@ -454,6 +526,7 @@ void MorphEngine::prepare (const Settings& s, std::uint32_t startedAt)
             text = "Ready, but preset " + juce::String (presetLabel (number)) + " was changed on the synth, so this is close to A, not exact.";
         }
         link->wait (300);
+        startsSending (newChannel);
         for (std::size_t cc = 0; cc < image.size(); ++cc)
             if (image[cc] >= 0)
             {
@@ -463,6 +536,7 @@ void MorphEngine::prepare (const Settings& s, std::uint32_t startedAt)
     }
 
     const std::scoped_lock lock (mutex);
+    halfSent = false;
     if (epoch != startedAt)
     {
         if (plan && settings == s)    // the sounds changed on the way: send those
@@ -507,7 +581,9 @@ bool MorphEngine::sendDifferences()
             const std::scoped_lock lock (mutex);
             if (epoch != startedAt || ! prepared || ! plan)
                 return true;
-            const auto wanted = plan->guarded (known, plan->at (clock.position()));
+            const auto p = clock.position();
+            const auto stands = rests && p <= lastPosition && p >= lastPosition;
+            const auto wanted = plan->guarded (known, plan->at (p, ! stands));
             if (s.synth == SynthType::jv1080)
             {
                 const auto next = morph::jv::nextStretch (*plan, known, wanted, jvLongest[s.speed]);

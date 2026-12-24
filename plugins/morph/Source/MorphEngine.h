@@ -46,7 +46,7 @@ public:
 
     explicit MorphEngine (std::function<void()> onChanged);   // the project changed; called on any thread
     ~MorphEngine();
-    void shutdown();   // stops the thread; onChanged is not called by the engine's thread after this
+    void shutdown();   // stops the thread, and leaves the synth with a sound that can be heard. No onChanged after this
 
     View getView() const;
     void changeSettings (const std::function<void (Settings&)>&);
@@ -77,6 +77,8 @@ private:
     void capture (int side, const Settings&, std::uint32_t epoch);   // and these without
     void prepare (const Settings&, std::uint32_t epoch);
     bool sendDifferences();
+    std::optional<Clock::duration> untilRest();        // when a sound that stands still in a dip has to come back
+    void leaveAudible();
     bool moveWithoutHost();
     std::unique_ptr<recall::PortLink> open (const Settings&, bool withInput);
     void failed (const std::exception&, bool tryAgain, std::uint32_t epoch);
@@ -91,6 +93,7 @@ private:
     morph::Image known;                // what the synth has, when it is prepared
     std::uint8_t channel = 0;          // PRO-800: found while preparing
     bool prepared = false;             // the synth has the whole sound, so that differences are enough
+    bool halfSent = false;             // a whole sound was on its way
     bool gaveUp = false;               // until the person does something
     bool busy = false;
     int storeRequest = -1;
@@ -100,10 +103,13 @@ private:
     juce::String status;
     Level level = Level::idle;
 
-    std::optional<Clock::time_point> ownTime;          // only used by the engine's thread
+    std::optional<Clock::time_point> ownTime;          // only used by the engine's thread, like the next three
+    double lastPosition = -1.0;
+    Clock::time_point movedAt;
+    bool rests = false;
     std::atomic<double> lastBpm { 120.0 }, lastBarLength { 4.0 };
     std::atomic<std::uint32_t> lastBlock { 0 };
     std::atomic<bool> hasMoved { false };
-    std::atomic<bool> stop { false };
+    std::atomic<bool> stop { false }, finished { false }, abandon { false };
     std::thread thread;
 };

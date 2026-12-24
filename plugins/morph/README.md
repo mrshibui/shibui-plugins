@@ -48,6 +48,7 @@ Good to know:
 
 - **Held notes on the JV-1080:** volume, filter, pan, fine tuning and effects follow at once. The wave and the semitone stay
   as they were when the note began; the next note has the new ones.
+- A silent moment is only for a morph that moves. When it stands still there, or you close the project, the sound comes back.
 - Tones of B are switched on from the start, silently, so that a chord you hold takes part in the whole morph. That uses
   voices of the JV-1080: count both patches together.
 - In a performance, the JV-1080 can use the effects of the performance instead of those of the patch. Those do not morph.
@@ -83,9 +84,9 @@ the Pro-800 Randomizer for the same sound on the same synth: they would replace 
 
 ## Status
 
-Tested on a Mac with a real JV-1080 in Patch mode, outside a host: with factory patches of up to four tones each, every
-value arrived at all three speeds, also with 20 notes per second in between. **Not yet tested:** a performance on the real
-JV-1080, a real PRO-800, and the plug-in in Logic Pro and Ableton Live.
+Tested on a Mac with a real JV-1080, outside a host: in Patch mode and in a part of a performance, with factory patches of
+up to four tones each. Every value arrived at all three speeds, also with 20 notes per second in between. **Not yet
+tested:** a real PRO-800, and the plug-in in Logic Pro and Ableton Live.
 
 ## Install
 
@@ -97,7 +98,7 @@ See [INSTALL.txt](INSTALL.txt), which is also in the download. macOS only.
   choose the next message. `MorphClock.h` is the position in time. None of these need JUCE.
 - `Source/MorphEngine` remembers what the synth has and sends what differs most. Reading a sound and the connection to the
   port come from Total Recall.
-- `tests/Hardware.cpp` tries the engine on a real JV-1080. Make a backup of the sound on the synth first.
+- `tests/Hardware.cpp` tries the engine on a real JV-1080. It puts the sound of the synth back at the end.
 - The pauses follow the JV-1010 manual (packets about 20 ms apart) and
   [jv2080-max-for-live](https://github.com/tgoelles/jv2080-max-for-live) (10 ms on a JV-2080). Controllers of the PRO-800:
   [pro800_manager_plugin](https://github.com/steinachim/pro800_manager_plugin).
