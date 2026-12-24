@@ -82,6 +82,8 @@ jobs:
           build/plugins/jv1080-editor/jv1080_editor_host_test_artefacts/Release/jv1080_editor_host_test --audio-unit
           auval -v aumi P8Rn Shbu
           build/plugins/pro800-randomizer/pro800_randomizer_host_test_artefacts/Release/pro800_randomizer_host_test --audio-unit
+          auval -v aumi P8Ed Shbu
+          build/plugins/pro800-editor/pro800_editor_host_test_artefacts/Release/pro800_editor_host_test --audio-unit
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7
