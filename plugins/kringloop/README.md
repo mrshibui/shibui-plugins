@@ -78,8 +78,9 @@ The text next to the name in the window says what your DAW does with the plug-in
 
 - `bar 1.1`: it is playing.
 - `DAW is stopped, press play`: the plug-in works, but the DAW is not playing.
-- `switched off`: the plug-in is bypassed.
-- `not called by the DAW`: the DAW does not run the plug-in at the moment. That can be normal while the DAW is stopped. If it stays like this during playback in Logic, put an instrument on the track and check that the plug-in is on. If both are right, save the project, close it and open it again.
+- `switched off`: the plug-in is bypassed. Logic shows the next line instead.
+- `not called by the DAW`: the DAW does not run the plug-in at the moment. In Logic that is normal a few seconds after you stop,
+  on a track that is not selected. If it stays like this during playback in Logic, put an instrument on the track and check that the plug-in is on. If both are right, save the project, close it and open it again.
 
 ## Install
 
