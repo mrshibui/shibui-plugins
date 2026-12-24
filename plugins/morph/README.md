@@ -86,9 +86,10 @@ the Pro-800 Randomizer for the same sound on the same synth: they would replace 
 
 ## Status
 
-Tested on a Mac with a real JV-1080, outside a host: in Patch mode and in a part of a performance, with factory patches of
-up to four tones each. Every value arrived at all three speeds, also with 20 notes per second in between. **Not yet
-tested:** a real PRO-800, and the plug-in in Logic Pro and Ableton Live.
+Tested on a Mac with a real JV-1080 (Patch mode and a part of a performance) and a real PRO-800 (firmware 1.4.6), and in
+Ableton Live 12 with both: reopening a project, and automation of Morph. On the JV-1080 every value arrived. The PRO-800
+cannot be read back; recordings differed 1 to 4 dB from the presets, most with other envelope speeds. **Not yet tested:**
+Logic Pro.
 
 ## Install
 

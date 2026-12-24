@@ -12,6 +12,7 @@
 //     note <n>                    a note of 1.2 seconds with the sound that is there
 //     pair <a> <b> <note>         store two presets as A and B, and play each as preset and as end of the morph
 //     each <preset> <note>        send a preset to itself, one controller at a time, with a note after each
+//     state <a> <b> <file>        store them, and write what a project would keep, to make a test project for a host
 //     hold <a> <b> <seconds>      hold a chord during a morph from A to B
 #include "MorphEngine.h"
 
@@ -232,6 +233,14 @@ int main (int argc, char** argv)
                     pause (0.05);
                     brief ("cc " + juce::String (cc) + " = " + juce::String (value));
                 }
+                continue;
+            }
+            if (command == "state")
+            {
+                const auto a = (std::uint32_t) next(), b = (std::uint32_t) next();
+                Session s (synth, a, b);
+                s.go (0.0);
+                check (s.engine.getState().createXml()->writeTo (juce::File (args[++i])), "written");
                 continue;
             }
             if (command == "pair" || command == "hold")

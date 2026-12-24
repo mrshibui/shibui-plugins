@@ -7,6 +7,8 @@
 //     part <n>                                 use part n of the performance, for all that follows. Must come first
 //     patch <bank> <n>                         select a patch: bank 3 is PR-A, 4 PR-B, 5 PR-C; n counts from 1
 //     pair <bank> <n> <bank> <n>               store these as A and B, and check the synth at every stage, at each speed
+//     state <bank> <n> <bank> <n> <file>       store them, and write what a project would keep, for a test project
+//     check <file> <percent>                   does the synth have this place of the morph in that file? (reads only)
 //     notes <bank> <n> <bank> <n> <seconds>    hold a chord on channel 1 during a morph from A to B
 //     close <bank> <n> <bank> <n>              close the engine at awkward moments, and check that a sound is left
 //     stream <bank> <n> <bank> <n>             a note every 50 ms while it morphs 4 times in 4 seconds, at speed Fast
@@ -238,7 +240,28 @@ int main (int argc, char** argv)
                 link.wait (1000);
                 continue;
             }
-            if (restore == nullptr)
+            if (command == "check")
+            {
+                const auto file = juce::parseXML (juce::File (args[++i]));
+                std::array<morph::jv::Patch, 2> patches {};
+                for (const auto* sound : file->getChildWithTagNameIterator ("Sound"))
+                {
+                    auto& patch = patches[sound->getStringAttribute ("side") == "A" ? 0 : 1];
+                    std::size_t n = 0;
+                    for (const auto* block : sound->getChildWithTagNameIterator ("Block"))
+                    {
+                        juce::MemoryBlock bytes;
+                        bytes.loadFromHexString (block->getStringAttribute ("data"));
+                        for (std::size_t k = 0; bytes.getSize() > 1 && k < bytes.getSize() && n < patch.size(); ++k)   // one byte: the mode
+                            patch[n++] = (std::uint8_t) bytes[k];
+                    }
+                }
+                const auto percent = next();
+                const auto wrong = different (synth.read(), morph::jv::makePlan (patches[0], patches[1], false).at (percent / 100.0, false));
+                check (wrong == 0, "at " + juce::String (percent) + " %: " + juce::String (wrong) + " bytes differ");
+                continue;
+            }
+            if (restore == nullptr && ! juce::StringArray { "on", "off", "wait" }.contains (command))
                 restore = std::make_unique<Restore> (synth);
             if (command == "patch")
             {
@@ -269,6 +292,14 @@ int main (int argc, char** argv)
                     s.engine.setPosition (1.0);
                     s.arrives (1.0, name + ", back at B");
                 }
+            }
+            else if (command == "state")
+            {
+                const auto bankA = next(), a = next(), bankB = next(), b = next();
+                Session s (synth, bankA, a, bankB, b);
+                s.engine.setPosition (0.0);
+                s.arrives (0.0, "A");
+                check (s.engine.getState().createXml()->writeTo (juce::File (args[++i])), "written");
             }
             else if (command == "notes")
             {
