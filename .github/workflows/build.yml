@@ -70,6 +70,9 @@ jobs:
           auval -v aufx Band Shbu
           build/plugins/bandrecorder/bandrecorder_host_test_artefacts/Release/bandrecorder_host_test \
             "AudioUnit:Effects/aufx,Band,Shbu"
+          auval -v aufx Rmpl Shbu
+          build/plugins/ruimteplan/ruimteplan_host_test_artefacts/Release/ruimteplan_host_test \
+            "AudioUnit:Effects/aufx,Rmpl,Shbu"
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7

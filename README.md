@@ -19,6 +19,7 @@ Downloads and explanation: [music-tools.shibui.nl](https://music-tools.shibui.nl
 | [Harmonie](plugins/harmonie) | Puts fitting chords under your melody |
 | [Stemming](plugins/stemming) | Plays synths and samplers in meantone, just and other tunings |
 | [Bandrecorder](plugins/bandrecorder) | Gives a whole track the warmth and gentle pitch movement of a tape recorder |
+| [Ruimteplan](plugins/ruimteplan) | Gives every section of the orchestra its own place on the stage |
 
 ## Build
 
