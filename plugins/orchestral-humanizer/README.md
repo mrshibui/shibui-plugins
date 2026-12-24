@@ -20,16 +20,16 @@ sliders. The values are starting points, so trust your ears.
 | Keyswitches below | Notes under this key are left alone. Set it just above your highest keyswitch |
 | Take | Another take is another performance. On **free** it is different every time |
 
-## Set the track delay to -30 ms
+## Set the track delay to -60 ms
 
-A plug-in can't play a note before it arrives. To let notes come early as well as late, everything is delayed by 30 ms
-on average, whatever the settings. Set the track delay to **-30 ms** to cancel that out:
+A plug-in can't play a note before it arrives. To let notes come early as well as late, everything is delayed by 60 ms
+on average, whatever the settings. Set the track delay to **-60 ms** to cancel that out:
 
 - Logic Pro: select the track, then Track inspector > **Delay**. Set the unit to milliseconds.
 - Ableton Live: the **Track Delay** of the track with your instrument. On the track with the plug-in it does nothing.
 
 Does the track already have a negative delay for slow samples? Add the two together. Let the music start in bar 2, so
-that the first notes have room. Bypass the plug-in while you play in a part, because then you do feel the 30 ms.
+that the first notes have room. Bypass the plug-in while you play in a part, because then you do feel the 60 ms.
 
 ## Good to know
 

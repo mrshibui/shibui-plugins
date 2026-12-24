@@ -130,7 +130,7 @@ void HumanizerEditor::drawNotes (juce::Graphics& g, juce::Rectangle<int> area)
             continue;
         const auto dot = humanizerProcessor.getDot (count - 1 - i);
         const auto x = juce::jlimit (-1.0f, 1.0f, dot.offsetMs / (float) Humanizer::meanDelayMs);
-        const auto y = juce::jlimit (-1.0f, 1.0f, (float) dot.velocityChange / 30.0f);
+        const auto y = juce::jlimit (-1.0f, 1.0f, (float) dot.velocityChange / 60.0f);
         g.setColour (ui::lcd.withAlpha (level));
         g.fillEllipse (juce::Rectangle<float> (6.0f, 6.0f).withCentre (
             { field.getCentreX() + x * field.getWidth() * 0.5f, field.getCentreY() - y * field.getHeight() * 0.5f }));

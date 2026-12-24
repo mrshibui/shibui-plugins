@@ -13,7 +13,7 @@
 class Humanizer
 {
 public:
-    static constexpr double maxTimingMs = 20.0, maxDriftMs = 10.0;
+    static constexpr double maxTimingMs = 40.0, maxDriftMs = 20.0;
     static constexpr double meanDelayMs = maxTimingMs + maxDriftMs;   // a note can never have to play in the past
 
     struct Settings

@@ -63,7 +63,7 @@ int main()
         {
             Rig r;
             r.settings.playerSeed = (std::uint64_t) seed;
-            r.settings.timingMs = 20;
+            r.settings.timingMs = 40;
             r.send (0x90, 60, 80, 1000);
             r.send (0x80, 60, 0, 5000);
             r.send (0x90, 60, 90, 5100);
@@ -217,7 +217,7 @@ int main()
     { // two minutes of dense random playing: every note starts and ends, in order, whatever the settings do
         Dice dice;
         Rig r;
-        r.settings.timingMs = 20; r.settings.driftMs = 10;
+        r.settings.timingMs = 40; r.settings.driftMs = 20;
         std::map<int, bool> down;
         std::int64_t t = 0;
         int sent = 0;
@@ -225,7 +225,7 @@ int main()
         {
             t += dice (600);
             const auto note = 40 + dice (24);
-            if (i % 500 == 0) { r.settings.timingMs = dice (21); r.settings.driftMs = dice (11); }
+            if (i % 500 == 0) { r.settings.timingMs = dice (41); r.settings.driftMs = dice (21); }
             const auto on = ! down[note];
             r.send (on ? 0x90 : 0x80, note, on ? 1 + dice (127) : 0, t);
             down[note] = on;

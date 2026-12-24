@@ -150,7 +150,7 @@ static int run (const juce::StringArray& args)
     }
     check (ons == numNotes && offs == numNotes, juce::String (ons) + " notes on, " + juce::String (offs) + " off");
     check (keyswitches == 16 && keyswitchDelay <= tolerance, "keyswitches are not delayed");
-    check (earliest >= 8 * 48 - tolerance && latest <= 52 * 48 + tolerance && latest - earliest > 10 * 48,
+    check (earliest >= 18 * 48 - tolerance && latest <= 102 * 48 + tolerance && latest - earliest > 25 * 48,
            "delay from " + juce::String ((double) earliest / 48.0, 1) + " to " + juce::String ((double) latest / 48.0, 1) + " ms");
     check (louder > 10 && softer > 10, juce::String (louder) + " louder, " + juce::String (softer) + " softer");
 

@@ -52,9 +52,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout HumanizerProcessor::createLa
     add ("timing",   "Timing",        0.0f, (float) Humanizer::maxTimingMs, 0.5f, start.timing, "ms");
     add ("drift",    "Drift",         0.0f, (float) Humanizer::maxDriftMs,  0.5f, start.drift,  "ms");
     add ("breath",   "Breath length", 1.0f, 32.0f, 1.0f, start.breath,   "beats");
-    add ("velocity", "Velocity",      0.0f, 30.0f, 1.0f, start.velocity, "");
-    add ("swell",    "Swell",         0.0f, 30.0f, 1.0f, start.swell,    "");
-    add ("dynamics", "CC 1 swell",    0.0f, 30.0f, 1.0f, start.dynamics, "");
+    add ("velocity", "Velocity",      0.0f, 40.0f, 1.0f, start.velocity, "");
+    add ("swell",    "Swell",         0.0f, 40.0f, 1.0f, start.swell,    "");
+    add ("dynamics", "CC 1 swell",    0.0f, 40.0f, 1.0f, start.dynamics, "");
 
     layout.add (std::make_unique<juce::AudioParameterInt> (
         juce::ParameterID { "keyswitches", 1 }, "Keyswitches below", 0, 60, 21,

@@ -14,10 +14,10 @@ struct SectionPreset
 
 inline constexpr std::array<SectionPreset, 4> sectionPresets {{
     //              timing  drift  breath  velocity  swell  CC 1
-    { "STRINGS",     14.0f,  8.0f,   8.0f,     6.0f,  8.0f, 8.0f },   // many players: wide and slow
-    { "WOODWINDS",    8.0f,  5.0f,   4.0f,     8.0f,  7.0f, 7.0f },   // soloists: tighter, shorter breaths
-    { "BRASS",       10.0f,  6.0f,   6.0f,     7.0f, 10.0f, 8.0f },   // large swells
-    { "PERCUSSION",   4.0f,  2.0f,  16.0f,     9.0f,  4.0f, 0.0f },   // tight in time, uneven in force
+    { "STRINGS",     28.0f, 14.0f,   8.0f,    16.0f, 14.0f, 14.0f },   // many players: wide and slow
+    { "WOODWINDS",   18.0f, 10.0f,   4.0f,    18.0f, 12.0f, 12.0f },   // soloists: tighter, shorter breaths
+    { "BRASS",       22.0f, 12.0f,   6.0f,    16.0f, 16.0f, 14.0f },   // large swells
+    { "PERCUSSION",  10.0f,  4.0f,  16.0f,    20.0f,  8.0f,  0.0f },   // tight in time, uneven in force
 }};
 
 class HumanizerProcessor final : public juce::AudioProcessor
@@ -40,7 +40,7 @@ public:
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return true; }
     bool isMidiEffect() const override { return JucePlugin_IsMidiEffect; }
-    double getTailLengthSeconds() const override { return 0.1; }   // notes on their way out
+    double getTailLengthSeconds() const override { return 0.2; }   // notes on their way out
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
