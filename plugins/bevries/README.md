@@ -39,6 +39,10 @@ A bounce with the tail included can last until **Ends after** has passed. Lower 
 Drag Bevries from **Plug-Ins > VST3 > Shibui** to an audio track, or put it after an instrument. On a return track, set
 **Mix** to 100 %.
 
+## Tested
+
+In Logic Pro 12 and Ableton Live 12, on a Mac with Apple Silicon.
+
 ## Install
 
 See [INSTALL.txt](INSTALL.txt), which is also in the download.
