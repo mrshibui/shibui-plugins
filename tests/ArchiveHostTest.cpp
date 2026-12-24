@@ -156,6 +156,7 @@ static int run (const juce::String& id)
 
     for (const auto* name : { "Noise", "Crackle", "Wow", "Flutter", "Horn", "Drive", "Compression", "Wear", "Room" })
         set (name, 0.0f);
+    set ("Output", 24.0f / 36.0f);   // 0 dB on a scale from -24 to +12, whatever the first preset uses
     play (1000.0, 0.0f, 0.0f);
     check (play (1000.0, 0.0f, 0.0f).first < -120.0, "noise and crackle at zero are silent");
 
