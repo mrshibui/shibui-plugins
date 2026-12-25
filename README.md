@@ -52,7 +52,9 @@ download a zip have to release the plug-in once. Each plug-in's README explains 
 - `cmake/`, `scripts/`, `.github/`: build settings, signing, packaging and automatic builds.
 - `tests/`: tests that run without a host.
 
-A tag such as `midi-loop-guard-v0.1.0` makes GitHub build that plug-in and prepare a draft release.
+GitHub builds and tests the plug-ins that a change on `main` or in a pull request touches (`scripts/changed-plugins.sh`).
+Other builds are started by hand: Actions, Build, Run workflow. To build a few plug-ins yourself, add
+`-DSHIBUI_PLUGINS="canon;morph"` to the first command. Releases are built on a Mac with `scripts/package.sh`.
 
 ## Licence
 
