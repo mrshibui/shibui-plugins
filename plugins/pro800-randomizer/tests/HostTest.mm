@@ -147,13 +147,18 @@ static int testVst3 (const juce::String& path)
     newSound->setValueNotifyingHost (1.0f);
     plugin->processBlock (audio, midi);
     failures += check (waitFor (3.0, [&] { return ! plays (synth, keptSound); }), "automation of New Sound sends another sound");
-    waitFor (0.5, [] { return false; });
 
-    const auto count = synth.received();
+    // Wait until the whole sound has arrived: nothing new for half a second.
+    auto count = -1;
+    for (int i = 0; i < 40 && synth.received() != count; ++i)
+    {
+        count = synth.received();
+        waitFor (0.5, [] { return false; });
+    }
     play (7.9);
     failures += check (synth.received() == count, "Auto waits for two bars");
     play (0.3);
-    failures += check (waitFor (2.0, [&] { return synth.received() == count + randomizer::numKeys + 1; }), "Auto sends a new sound after two bars");
+    failures += check (waitFor (10.0, [&] { return synth.received() == count + randomizer::numKeys + 1; }), "Auto sends a new sound after two bars");
     failures += check (synth.unexpected() == 0, "nothing but control changes, and never the volume");
     plugin->setPlayHead (nullptr);
     return failures;

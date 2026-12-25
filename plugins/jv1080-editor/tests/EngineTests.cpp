@@ -79,7 +79,8 @@ int main()
         pause (300ms);
         failures += check (synth.count() == 0, "an unchanged new plug-in sends nothing");
 
-        // One second of fast automation of two controls
+        // A second or more of fast automation of two controls: how long 1000 short pauses take depends on the machine
+        const auto from = std::chrono::steady_clock::now();
         for (int i = 0; i < 1000; ++i)
         {
             plugin.set (cutoff, i % 128);
@@ -89,8 +90,9 @@ int main()
         plugin.set (cutoff, 11);
         plugin.set (resonance, 22);
         failures += check (waitFor (300ms, [&] { return synth.image()[cutoff] == 11 && synth.image()[resonance] == 22; }), "the last value arrives quickly");
-        std::cout << "        " << synth.count() << " messages for 2000 changes" << std::endl;
-        failures += check (synth.count() > 20 && synth.count() < 70, "not more than a MIDI cable can carry");
+        const auto seconds = std::chrono::duration<double> (std::chrono::steady_clock::now() - from).count();
+        std::cout << "        " << synth.count() << " messages for 2000 changes in " << seconds << " s" << std::endl;
+        failures += check (synth.count() > 20 && synth.count() < 10 + 45 * seconds, "not more than a MIDI cable can carry");
 
         // What the JV has from Get is not sent back.
         const auto current = synth.image();

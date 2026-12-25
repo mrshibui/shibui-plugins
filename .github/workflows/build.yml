@@ -1,121 +1,67 @@
 name: Build
 
+# Builds only the plug-ins that a change touches: all of them together take about five hours, and six is the limit.
+# Tags are not built, because the releases are made on a Mac with scripts/package.sh.
 on:
   push:
     branches: [main]
-    tags: ["*-v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      plugins:
+        description: 'Folders in plugins/, such as "canon morph", or "all". Empty: what differs from main.'
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
+  select:
+    runs-on: ubuntu-latest
+    outputs:
+      plugins: ${{ steps.select.outputs.plugins }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: select
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          ASKED: ${{ inputs.plugins }}
+        run: |
+          case "$EVENT" in
+            push)         plugins="$(scripts/changed-plugins.sh "$BEFORE")" ;;
+            pull_request) plugins="$(scripts/changed-plugins.sh "$(git merge-base "$BASE" HEAD)")" ;;
+            *)            case "$ASKED" in
+                            "")  plugins="$(scripts/changed-plugins.sh "$(git merge-base origin/main HEAD)")" ;;
+                            all) plugins="$(scripts/changed-plugins.sh --files <<< CMakeLists.txt)" ;;
+                            *)   plugins="$ASKED" ;;
+                          esac ;;
+          esac
+          echo "To build: ${plugins:-nothing}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "plugins=$plugins" >> "$GITHUB_OUTPUT"
+
   macos:
+    needs: select
+    if: needs.select.outputs.plugins != ''
     runs-on: macos-26
+    env:
+      SHIBUI_PLUGINS: ${{ needs.select.outputs.plugins }}
     steps:
       - uses: actions/checkout@v7
       - name: Configure
-        run: cmake -B build
+        run: cmake -B build -DSHIBUI_PLUGINS="${SHIBUI_PLUGINS// /;}"
       - name: Build
         run: cmake --build build -j "$(sysctl -n hw.ncpu)"
       - name: Test
         run: ctest --test-dir build --output-on-failure
-      - name: Validate the Audio Unit
-        run: |
-          scripts/install.sh
-          for attempt in 1 2 3 4 5; do   # registering a new Audio Unit takes a moment
-            auval -s aumi 2>/dev/null | grep -q LpGd && break
-            sleep 3
-          done
-          auval -v aumi LpGd Shbu
-          build/plugins/midi-loop-guard/loop_guard_host_test_artefacts/Release/loop_guard_host_test \
-            "AudioUnit:MidiEffects/aumi,LpGd,Shbu"
-          auval -v aumi OrHu Shbu
-          build/plugins/orchestral-humanizer/humanizer_host_test_artefacts/Release/humanizer_host_test \
-            "AudioUnit:MidiEffects/aumi,OrHu,Shbu"
-          auval -v aufx ArSd Shbu
-          build/plugins/archive-sound/archive_sound_host_test_artefacts/Release/archive_sound_host_test \
-            "AudioUnit:Effects/aufx,ArSd,Shbu"
-          auval -v aumi TtRc Shbu
-          build/plugins/total-recall/total_recall_host_test_artefacts/Release/total_recall_host_test --audio-unit
-          auval -v aumi KrLp Shbu
-          build/plugins/kringloop/kringloop_host_test_artefacts/Release/kringloop_host_test \
-            "AudioUnit:MidiEffects/aumi,KrLp,Shbu"
-          auval -v aumi Divs Shbu
-          build/plugins/divisi/divisi_host_test_artefacts/Release/divisi_host_test \
-            "AudioUnit:MidiEffects/aumi,Divs,Shbu"
-          auval -v aufx TpLp Shbu
-          build/plugins/tape-loop/tape_loop_host_test_artefacts/Release/tape_loop_host_test \
-            "AudioUnit:Effects/aufx,TpLp,Shbu"
-          auval -v aumi Cano Shbu
-          build/plugins/canon/canon_host_test_artefacts/Release/canon_host_test \
-            "AudioUnit:MidiEffects/aumi,Cano,Shbu"
-          auval -v aumi Adem Shbu
-          build/plugins/adem/adem_host_test_artefacts/Release/adem_host_test \
-            "AudioUnit:MidiEffects/aumi,Adem,Shbu"
-          auval -v aufx Dirg Shbu
-          build/plugins/dirigent/dirigent_host_test_artefacts/Release/dirigent_host_test \
-            "AudioUnit:Effects/aufx,Dirg,Shbu"
-          auval -v aumi Artc Shbu
-          build/plugins/articulation/articulation_host_test_artefacts/Release/articulation_host_test \
-            "AudioUnit:MidiEffects/aumi,Artc,Shbu"
-          auval -v aufx Bvrs Shbu
-          build/plugins/bevries/bevries_host_test_artefacts/Release/bevries_host_test \
-            "AudioUnit:Effects/aufx,Bvrs,Shbu"
-          auval -v aufx Kamr Shbu
-          build/plugins/kamer/kamer_host_test_artefacts/Release/kamer_host_test \
-            "AudioUnit:Effects/aufx,Kamr,Shbu"
-          auval -v aumi Schd Shbu
-          build/plugins/schaduw/schaduw_host_test_artefacts/Release/schaduw_host_test \
-            "AudioUnit:MidiEffects/aumi,Schd,Shbu"
-          auval -v aumi Harm Shbu
-          build/plugins/harmonie/harmonie_host_test_artefacts/Release/harmonie_host_test \
-            "AudioUnit:MidiEffects/aumi,Harm,Shbu"
-          auval -v aumi Stmm Shbu
-          build/plugins/stemming/stemming_host_test_artefacts/Release/stemming_host_test \
-            "AudioUnit:MidiEffects/aumi,Stmm,Shbu"
-          auval -v aufx Band Shbu
-          build/plugins/bandrecorder/bandrecorder_host_test_artefacts/Release/bandrecorder_host_test \
-            "AudioUnit:Effects/aufx,Band,Shbu"
-          auval -v aufx Rmpl Shbu
-          build/plugins/ruimteplan/ruimteplan_host_test_artefacts/Release/ruimteplan_host_test \
-            "AudioUnit:Effects/aufx,Rmpl,Shbu"
-          auval -v aumi Part Shbu
-          build/plugins/partituur/partituur_host_test_artefacts/Release/partituur_host_test \
-            "AudioUnit:MidiEffects/aumi,Part,Shbu"
-          auval -v aumi JvEd Shbu
-          build/plugins/jv1080-editor/jv1080_editor_host_test_artefacts/Release/jv1080_editor_host_test --audio-unit
-          auval -v aumi P8Rn Shbu
-          build/plugins/pro800-randomizer/pro800_randomizer_host_test_artefacts/Release/pro800_randomizer_host_test --audio-unit
-          auval -v aumi P8Ed Shbu
-          build/plugins/pro800-editor/pro800_editor_host_test_artefacts/Release/pro800_editor_host_test --audio-unit
-          auval -v aumi Mrph Shbu
-          build/plugins/morph/morph_host_test_artefacts/Release/morph_host_test --audio-unit
+      - name: Validate the Audio Units
+        run: scripts/validate-au.sh
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7
         with:
           name: macos
           path: dist/
-
-  release:
-    # Tags look like midi-loop-guard-v0.1.0: one release per plug-in. It starts as a draft.
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: macos
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: macos
-          path: dist
-      - name: Draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          gh release create "$TAG" dist/"${TAG%-v*}-${TAG##*-v}"-macos.zip* \
-            --draft --title "$TAG" --generate-notes

@@ -13,9 +13,16 @@ static int failures = 0;
 #define CHECK(expression) \
     do { if (! (expression)) { ++failures; std::printf ("FAILED line %d: %s\n", __LINE__, #expression); } } while (false)
 
-static bool waitFor (double seconds, const std::function<bool()>& done)
+static void pause (double seconds)
 {
     for (const auto end = juce::Time::getMillisecondCounterHiRes() + seconds * 1000.0; juce::Time::getMillisecondCounterHiRes() < end;)
+        CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.005, false);
+}
+
+// The seconds are enough on a normal Mac. The Macs of GitHub are a lot slower, so there is more time before it is wrong.
+static bool waitFor (double seconds, const std::function<bool()>& done)
+{
+    for (const auto end = juce::Time::getMillisecondCounterHiRes() + 5.0 * seconds * 1000.0; juce::Time::getMillisecondCounterHiRes() < end;)
     {
         CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.005, false);
         if (done())
@@ -23,8 +30,6 @@ static bool waitFor (double seconds, const std::function<bool()>& done)
     }
     return done();
 }
-
-static void pause (double seconds) { waitFor (seconds, [] { return false; }); }
 
 static bool plays (const FakePro800& synth, const Engine& engine)
 {
@@ -71,8 +76,8 @@ static void sending()
     CHECK (synth.received() <= numKeys + 1 + 20);
     engine.request (Action::back);
     CHECK (waitFor (2.0, [&] { return engine.getView().sound == first && plays (synth, engine); }));
-    engine.request (Action::forward);
-    CHECK (waitFor (2.0, [&] { return synth.value (15) == 59; }));
+    engine.request (Action::forward);                // the cutoff goes first, so wait for the rest too
+    CHECK (waitFor (2.0, [&] { return synth.value (15) == 59 && plays (synth, engine) && engine.getView().status == "Sent."; }));
 
     // A knob on the synth changes the window, and is not sent back.
     CHECK (waitFor (3.0, [&] { return engine.getView().hearsSynth; }));

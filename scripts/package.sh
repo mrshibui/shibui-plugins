@@ -1,6 +1,7 @@
 #!/bin/bash
 # Signs the built plug-ins ad hoc (free, no Apple account) and makes one zip per plug-in in dist/.
 # Usage: scripts/package.sh [build folder]
+# SHIBUI_PLUGINS="canon morph" packages only those folders in plugins/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 build="${1:-build}"
@@ -8,6 +9,7 @@ mkdir -p dist
 
 package() {   # package <folder in plugins/> <product name> <CMake target prefix> <version>
     local slug="$1" product="$2" target="$3" version="$4" stage au vst3 archs
+    [[ -z "${SHIBUI_PLUGINS:-}" || " $SHIBUI_PLUGINS " == *" $slug "* ]] || return 0
     if [[ -d "$build/plugins/$slug/${target}_artefacts" ]]; then   # an audio effect: one target makes both formats
         au="$build/plugins/$slug/${target}_artefacts/Release/AU/$product.component"
         vst3="$build/plugins/$slug/${target}_artefacts/Release/VST3/$product.vst3"
