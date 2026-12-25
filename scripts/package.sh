@@ -60,3 +60,4 @@ package jv1080-editor "JV-1080 Editor" Jv1080Editor "$(version jv1080-editor JV1
 package pro800-randomizer "Pro-800 Randomizer" Pro800Randomizer "$(version pro800-randomizer PRO800_RANDOMIZER_VERSION)"
 package pro800-editor "Pro-800 Editor" Pro800Editor "$(version pro800-editor PRO800_EDITOR_VERSION)"
 package morph "Morph" Morph "$(version morph MORPH_VERSION)"
+package tune-checker "Tune Checker" TuneChecker "$(version tune-checker TUNE_CHECKER_VERSION)"

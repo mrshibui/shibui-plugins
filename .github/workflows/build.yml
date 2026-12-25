@@ -92,6 +92,9 @@ jobs:
           build/plugins/pro800-editor/pro800_editor_host_test_artefacts/Release/pro800_editor_host_test --audio-unit
           auval -v aumi Mrph Shbu
           build/plugins/morph/morph_host_test_artefacts/Release/morph_host_test --audio-unit
+          auval -v aufx TnCk Shbu
+          build/plugins/tune-checker/tune_checker_host_test_artefacts/Release/tune_checker_host_test \
+            "AudioUnit:Effects/aufx,TnCk,Shbu"
       - name: Sign ad hoc and package
         run: scripts/package.sh
       - uses: actions/upload-artifact@v7
